@@ -34,7 +34,7 @@ jobs:
 
       - name: Build with Gradle
         shell: bash
-        run: ./gradlew clean build
+        run: bash gradlew clean build
 
       - name: Install Linux packaging tools
         run: sudo apt-get install -y fakeroot

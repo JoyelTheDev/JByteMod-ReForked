@@ -8,4 +8,4 @@ steps:
       - name: cache
         path: /root/.gradle
     commands:
-      - ./gradlew build
+      - sh gradlew build

@@ -46,7 +46,7 @@ jobs:
 
       - name: Build with Gradle
         shell: bash
-        run: ./gradlew clean build --refresh-dependencies
+        run: bash gradlew clean build --refresh-dependencies
 
       - name: Prepare jar
         shell: bash
@@ -148,7 +148,7 @@ jobs:
 
       - name: Build with Gradle
         shell: bash
-        run: ./gradlew clean build --refresh-dependencies
+        run: bash gradlew clean build --refresh-dependencies
 
       - name: Install Inno Setup
         if: runner.os == 'Windows'
