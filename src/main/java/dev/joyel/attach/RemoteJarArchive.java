@@ -3,6 +3,7 @@ package dev.joyel.attach;
 import de.xbrowniecodez.jbytemod.Main;
 import de.xbrowniecodez.jbytemod.utils.BytecodeUtils;
 import me.grax.jbytemod.JarArchive;
+import dev.joyel.attach.activity.*;
 import org.objectweb.asm.tree.ClassNode;
 
 import java.io.Closeable;
