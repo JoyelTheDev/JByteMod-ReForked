@@ -13,7 +13,7 @@ BUNDLE_ID="${BUNDLE_ID:-io.github.jbytemod.reforked}"
 MAINTAINER_EMAIL="${MAINTAINER_EMAIL:-jbytemod-reforked@users.noreply.github.com}"
 DRY_RUN="${DRY_RUN:-0}"
 
-VERSION="${VERSION:-$(awk -F'[<>]' '/<version>/ {print $3; exit}' pom.xml)}"
+VERSION="${VERSION:-$(sed -n 's/^version=//p' gradle.properties)}"
 APP_VERSION="${VERSION%%-*}"
 
 detect_os() {
@@ -48,11 +48,11 @@ if [ "$OS" = "windows" ]; then
   export MSYS2_ARG_CONV_EXCL="*"
 fi
 
-WORK="target/installer-work"
+WORK="build/installer-work"
 INPUT="$WORK/input"
 IMAGE="$WORK/image"
 RAW="$WORK/raw"
-OUT="target/installers"
+OUT="build/installers"
 
 run() {
   echo "+ $*"
@@ -66,22 +66,22 @@ find_jar() {
     echo "$JAR_PATH"
     return
   fi
-  local expected="target/${APP_NAME}-${VERSION}.jar"
+  local expected="build/libs/${APP_NAME}-${VERSION}.jar"
   if [ -f "$expected" ]; then
     echo "$expected"
     return
   fi
   local candidate
-  for candidate in target/*.jar; do
+  for candidate in build/libs/*.jar; do
     case "$candidate" in
-      *original-* | *sources* | *javadoc*) continue ;;
+      *-plain* | *sources* | *javadoc*) continue ;;
     esac
     if [ -f "$candidate" ]; then
       echo "$candidate"
       return
     fi
   done
-  echo "No application jar found in target/. Run 'mvn clean package' first or set JAR_PATH." >&2
+  echo "No application jar found in build/libs/. Run './gradlew clean build' first or set JAR_PATH." >&2
   exit 1
 }
 
