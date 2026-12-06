@@ -1,4 +1,4 @@
-package dev.joyel.attach;
+package dev.joyel.attach.activity;
 
 import java.util.List;
 
