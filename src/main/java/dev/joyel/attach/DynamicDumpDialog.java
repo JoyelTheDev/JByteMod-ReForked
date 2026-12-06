@@ -1,6 +1,9 @@
 package dev.joyel.attach;
 
+import dev.joyel.attach.activity.ActivityPanel;
+
 import javax.swing.JDialog;
+import javax.swing.JTabbedPane;
 import java.awt.Dimension;
 import java.awt.Frame;
 import java.awt.event.WindowAdapter;
@@ -10,13 +13,18 @@ public final class DynamicDumpDialog extends JDialog {
    
     private static DynamicDumpDialog current;
     private final DumpPanel panel;
+    private final ActivityPanel activityPanel;
     private final RemoteJarArchive archive;
 
     private DynamicDumpDialog(Frame owner, RemoteJarArchive archive) {
-        super(owner, "Dynamic class dump - PID " + archive.getProcessId(), false);
+        super(owner, "Dynamic analysis - PID " + archive.getProcessId(), false);
         this.archive = archive;
         this.panel = new DumpPanel(archive);
-        setContentPane(panel);
+        this.activityPanel = new ActivityPanel(archive);
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.addTab("Classes", panel);
+        tabs.addTab("Network and files", activityPanel);
+        setContentPane(tabs);
         setMinimumSize(new Dimension(760, 460));
         setSize(1100, 680);
         setLocationRelativeTo(owner);
@@ -25,6 +33,7 @@ public final class DynamicDumpDialog extends JDialog {
             @Override
             public void windowClosed(WindowEvent event) {
                 panel.shutdown();
+                activityPanel.shutdown();
                 synchronized (DynamicDumpDialog.class) {
                     if (current == DynamicDumpDialog.this) {
                         current = null;

@@ -123,6 +123,26 @@ public final class RemoteJarArchive extends JarArchive implements Closeable {
         return connection.captureList(sinceSequence);
     }
 
+    public synchronized ActivityStatus activityStart() throws Exception {
+        requireRunning();
+        return connection.activityStart();
+    }
+
+    public synchronized ActivityStatus activityStop() throws Exception {
+        requireRunning();
+        return connection.activityStop();
+    }
+
+    public synchronized ActivityStatus activityClear() throws Exception {
+        requireRunning();
+        return connection.activityClear();
+    }
+
+    public synchronized ActivityListing activityList(long sinceVersion) throws Exception {
+        requireRunning();
+        return connection.activityList(sinceVersion);
+    }
+
     public synchronized Map<Long, byte[]> captureFetch(java.util.Collection<Long> ids) throws Exception {
         requireRunning();
         return connection.captureFetch(ids);

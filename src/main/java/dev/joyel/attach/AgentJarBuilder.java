@@ -1,5 +1,8 @@
 package dev.joyel.attach;
 
+
+import dev.joyel.attach.activity.AgentActivity;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -22,6 +25,7 @@ public final class AgentJarBuilder {
             addClass(AgentBootstrap.class, output, entries);
             addClass(AgentServer.class, output, entries);
             addClass(AgentCapture.class, output, entries);
+            addClass(AgentActivity.class, output, entries);
         }
     }
 

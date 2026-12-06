@@ -1,5 +1,8 @@
 package dev.joyel.attach;
 
+import dev.joyel.attach.activity.ActivityStatus;
+import dev.joyel.attach.activity.ActivityListing;
+
 import java.io.Closeable;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -322,6 +325,62 @@ public final class RemoteAgentConnection implements Closeable {
             }
         }
         return result;
+    }
+
+    public synchronized ActivityStatus activityStart() throws Exception {
+        return activityStatusCall(AgentActivity.OP_START);
+    }
+
+    public synchronized ActivityStatus activityStop() throws Exception {
+        return activityStatusCall(AgentActivity.OP_STOP);
+    }
+
+    public synchronized ActivityStatus activityClear() throws Exception {
+        return activityStatusCall(AgentActivity.OP_CLEAR);
+    }
+
+    public synchronized ActivityListing activityList(long sinceVersion) throws Exception {
+        output.writeByte(AgentServer.COMMAND_ACTIVITY);
+        output.writeByte(AgentActivity.OP_LIST);
+        output.writeLong(sinceVersion);
+        output.flush();
+        checkResponse();
+        ActivityStatus status = readActivityStatus();
+        long cursor = input.readLong();
+        int count = readCount("activity entry", 100_000);
+        List<ActivityEntry> entries = new ArrayList<>(count);
+        for (int index = 0; index < count; index++) {
+            long id = input.readLong();
+            String kind = AgentServer.readString(input);
+            String target = AgentServer.readString(input);
+            String detail = AgentServer.readString(input);
+            long firstTime = input.readLong();
+            long lastTime = input.readLong();
+            long bytes = input.readLong();
+            int calls = input.readInt();
+            String thread = AgentServer.readString(input);
+            String site = AgentServer.readString(input);
+            int frameCount = readCount("stack frame", 1000);
+            List<String> frames = new ArrayList<>(frameCount);
+            for (int frame = 0; frame < frameCount; frame++) {
+                frames.add(AgentServer.readString(input));
+            }
+            entries.add(new ActivityEntry(id, kind, target, detail, firstTime, lastTime, bytes, calls, thread, site,
+                    List.copyOf(frames)));
+        }
+        return new ActivityListing(status, cursor, List.copyOf(entries));
+    }
+
+    private ActivityStatus activityStatusCall(int operation) throws Exception {
+        output.writeByte(AgentServer.COMMAND_ACTIVITY);
+        output.writeByte(operation);
+        output.flush();
+        checkResponse();
+        return readActivityStatus();
+    }
+
+    private ActivityStatus readActivityStatus() throws IOException {
+        return new ActivityStatus(input.readBoolean(), input.readInt(), input.readLong(), input.readLong());
     }
 
     private CaptureStatus readCaptureStatus() throws IOException {

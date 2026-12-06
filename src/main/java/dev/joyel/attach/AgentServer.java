@@ -1,5 +1,7 @@
 package dev.joyel.attach;
 
+import dev.joyel.attach.activity.AgentActivity;
+
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -55,6 +57,7 @@ public final class AgentServer {
     static final int COMMAND_SYSTEM_PROPERTIES = 8;
     static final int COMMAND_AGENT_EXTENSION = 9;
     static final int COMMAND_CAPTURE = 10;
+    static final int COMMAND_ACTIVITY = 11;
     static final int RESPONSE_OK = 0;
     static final int RESPONSE_ERROR = 1;
     static final int RESPONSE_PROGRESS = 2;
@@ -122,6 +125,10 @@ public final class AgentServer {
         Instrumentation instrumentation = activeInstrumentation;
         if (instrumentation != null) {
             AgentCapture.shutdown(instrumentation);
+        }
+        try {
+            AgentActivity.shutdown();
+        } catch (Throwable ignored) {
         }
     }
 
@@ -252,6 +259,8 @@ public final class AgentServer {
                         invokeAgentExtension(input, output, instrumentation);
                     } else if (command == COMMAND_CAPTURE) {
                         AgentCapture.handle(input, output, instrumentation);
+                    } else if (command == COMMAND_ACTIVITY) {
+                        AgentActivity.handle(input, output);
                     } else {
                         throw new IllegalArgumentException("Unknown agent command: " + command);
                     }
