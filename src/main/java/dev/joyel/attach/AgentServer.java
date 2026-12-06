@@ -1,6 +1,6 @@
 package dev.joyel.attach;
 
-import dev.joyel.attach.activity.AgentActivity;
+import dev.joyel.attach.activity.*;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
