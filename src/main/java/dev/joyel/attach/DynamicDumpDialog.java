@@ -1,6 +1,7 @@
 package dev.joyel.attach;
 
 import dev.joyel.attach.activity.*;
+import dev.joyel.attach.timeline.ClassTimelinePanel;
 
 import javax.swing.JDialog;
 import javax.swing.JTabbedPane;
@@ -14,6 +15,7 @@ public final class DynamicDumpDialog extends JDialog {
     private static DynamicDumpDialog current;
     private final DumpPanel panel;
     private final ActivityPanel activityPanel;
+    private final ClassTimelinePanel timelinePanel;
     private final RemoteJarArchive archive;
 
     private DynamicDumpDialog(Frame owner, RemoteJarArchive archive) {
@@ -21,8 +23,10 @@ public final class DynamicDumpDialog extends JDialog {
         this.archive = archive;
         this.panel = new DumpPanel(archive);
         this.activityPanel = new ActivityPanel(archive);
+        this.timelinePanel = new ClassTimelinePanel(archive);
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Classes", panel);
+        tabs.addTab("Class loads", timelinePanel);
         tabs.addTab("Network and files", activityPanel);
         setContentPane(tabs);
         setMinimumSize(new Dimension(760, 460));
@@ -34,6 +38,7 @@ public final class DynamicDumpDialog extends JDialog {
             public void windowClosed(WindowEvent event) {
                 panel.shutdown();
                 activityPanel.shutdown();
+                timelinePanel.shutdown();
                 synchronized (DynamicDumpDialog.class) {
                     if (current == DynamicDumpDialog.this) {
                         current = null;
