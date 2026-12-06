@@ -81,7 +81,8 @@ sourceSets.main.java.exclude asmPatchIncludes
 
 def compileAsmPatches = tasks.register('compileAsmPatches', JavaCompile) {
     source = fileTree(asmPatchSrc) { include asmPatchIncludes }
-    classpath = sourceSets.main.compileClasspath
+    classpath = sourceSets.main.compileClasspath + files(sourceSets.main.java.destinationDirectory)
+    dependsOn 'compileJava'
     destinationDirectory = asmPatchOut
     options.annotationProcessorPath = configurations.annotationProcessor
 }
