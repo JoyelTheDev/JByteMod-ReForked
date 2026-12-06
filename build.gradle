@@ -1,0 +1,134 @@
+plugins {
+    id 'java'
+    id 'com.gradleup.shadow' version '9.2.2'
+}
+
+def asmVersion = '9.12-SNAPSHOT'
+def procyonVersion = '0.6.0'
+def cfrVersion = 'master-SNAPSHOT'
+def jdCoreVersion = '1.1.3'
+def vineflowerVersion = '1.12.0'
+def koffeeVersion = '1.0.2'
+def flatlafVersion = '3.8'
+def lombokVersion = '1.18.48'
+
+repositories {
+    mavenCentral()
+    maven { url 'https://oss.sonatype.org/content/repositories/snapshots/' }
+    maven { url 'https://repository.ow2.org/nexus/content/repositories/snapshots/' }
+    maven {
+        url 'https://nexus.mdma.dev/repository/maven-releases/'
+        content { includeGroup 'de.brownie' }
+    }
+    maven {
+        url 'https://jitpack.io'
+        content { includeGroup 'com.github.leibnitz27' }
+    }
+}
+
+dependencies {
+    implementation 'commons-io:commons-io:2.22.0'
+    implementation 'com.fifesoft:rsyntaxtextarea:4.0.2'
+    implementation 'com.google.code.gson:gson:2.15.0'
+    implementation 'com.jagrosh:DiscordIPC:0.6.1'
+    implementation "org.bitbucket.mstrobel:procyon-core:$procyonVersion"
+    implementation "org.bitbucket.mstrobel:procyon-expressions:$procyonVersion"
+    implementation "org.bitbucket.mstrobel:procyon-reflection:$procyonVersion"
+    implementation "org.bitbucket.mstrobel:procyon-compilertools:$procyonVersion"
+    implementation 'org.slf4j:slf4j-api:2.0.20'
+    implementation 'org.slf4j:slf4j-nop:2.0.20'
+    implementation 'com.github.vlsi.mxgraph:jgraphx:4.2.2'
+    implementation 'org.jfree:jfreechart:1.5.6'
+    implementation "com.formdev:flatlaf:$flatlafVersion"
+    implementation "com.formdev:flatlaf-intellij-themes:$flatlafVersion"
+    implementation "com.formdev:flatlaf-extras:$flatlafVersion"
+    implementation "com.github.leibnitz27:cfr:$cfrVersion"
+    implementation 'commons-cli:commons-cli:1.11.0'
+    implementation 'org.apache.ant:ant:1.10.18'
+    implementation 'com.google.guava:guava:33.8.0-jre'
+    implementation 'net.java.dev.jna:jna:5.19.1'
+    implementation "org.ow2.asm:asm-analysis:$asmVersion"
+    implementation "org.ow2.asm:asm-commons:$asmVersion"
+    implementation "org.ow2.asm:asm-tree:$asmVersion"
+    implementation "org.ow2.asm:asm-util:$asmVersion"
+    implementation "org.ow2.asm:asm:$asmVersion"
+    implementation "de.brownie:koffee:$koffeeVersion"
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.4.21'
+    implementation "org.jd:jd-core:$jdCoreVersion"
+    implementation "org.vineflower:vineflower:$vineflowerVersion"
+    implementation 'de.brownie:dex-translator:2.3'
+    implementation 'de.brownie:dex-reader:2.3'
+    implementation 'de.brownie:dex-reader-api:2.3'
+    implementation 'de.brownie:dex-ir:2.3'
+    implementation 'com.google.android.tools:dx:30.0.2'
+    implementation 'org.apache.groovy:groovy:6.0.1'
+    implementation 'org.apache-extras.beanshell:bsh:2.0b6'
+
+    compileOnly "org.projectlombok:lombok:$lombokVersion"
+    annotationProcessor "org.projectlombok:lombok:$lombokVersion"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+def asmPatchIncludes = ['org/objectweb/asm/*.java', 'org/objectweb/asm/tree/*.java']
+def asmPatchSrc = file('src/main/java')
+def asmPatchOut = layout.buildDirectory.dir('classes/java/asmPatches').get().asFile
+
+sourceSets.main.java.exclude asmPatchIncludes
+
+def compileAsmPatches = tasks.register('compileAsmPatches', JavaCompile) {
+    source = fileTree(asmPatchSrc) { include asmPatchIncludes }
+    classpath = sourceSets.main.compileClasspath
+    destinationDirectory = asmPatchOut
+    options.annotationProcessorPath = configurations.annotationProcessor
+    options.compilerArgs += [
+        "--patch-module=org.objectweb.asm=${asmPatchSrc}/org/objectweb/asm",
+        "--patch-module=org.objectweb.asm.tree=${asmPatchSrc}/org/objectweb/asm/tree",
+        '--add-reads=org.objectweb.asm=ALL-UNNAMED'
+    ]
+}
+
+sourceSets.main.output.dir(asmPatchOut, builtBy: compileAsmPatches)
+
+processResources {
+    def tokens = [
+        'project.name'     : project.name,
+        'project.version'  : project.version.toString(),
+        'asm.version'      : asmVersion,
+        'procyon.version'  : procyonVersion,
+        'cfr.version'      : cfrVersion,
+        'jd-core.version'  : jdCoreVersion,
+        'vineflower.version': vineflowerVersion,
+        'koffee.version'   : koffeeVersion
+    ]
+    filesMatching('resources/jbytemod.properties') {
+        filter { String line ->
+            def out = line
+            tokens.each { k, v -> out = out.replace('${' + k + '}', v) }
+            out
+        }
+    }
+}
+
+jar {
+    archiveClassifier = 'plain'
+}
+
+shadowJar {
+    archiveClassifier = ''
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA',
+            'META-INF/versions/9/module-info.class', 'module-info.class'
+    manifest {
+        attributes(
+            'Main-Class': 'de.xbrowniecodez.jbytemod.Main',
+            'Add-Opens': 'java.base/java.lang ALL-UNNAMED java.desktop/javax.swing ALL-UNNAMED jdk.attach/sun.tools.attach ALL-UNNAMED',
+            'Enable-Native-Access': 'ALL-UNNAMED'
+        )
+    }
+}
+
+assemble.dependsOn shadowJar

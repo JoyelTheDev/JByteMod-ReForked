@@ -30,31 +30,32 @@ jobs:
         with:
           java-version: '25'
           distribution: 'microsoft'
-          cache: maven
+          cache: gradle
 
       - name: Read version
         id: meta
         shell: bash
         run: |
-          POM_VERSION="$(awk -F'[<>]' '/<version>/ {print $3; exit}' pom.xml)"
-          echo "version=$POM_VERSION" >> "$GITHUB_OUTPUT"
-          if [[ "$POM_VERSION" == *-* ]]; then
+          PROJECT_VERSION="$(sed -n 's/^version=//p' gradle.properties)"
+          echo "version=$PROJECT_VERSION" >> "$GITHUB_OUTPUT"
+          if [[ "$PROJECT_VERSION" == *-* ]]; then
             echo "prerelease=true" >> "$GITHUB_OUTPUT"
           else
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build with Maven
-        run: mvn -B clean package -U --file pom.xml
+      - name: Build with Gradle
+        shell: bash
+        run: ./gradlew clean build --refresh-dependencies
 
       - name: Prepare jar
         shell: bash
         env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          test -f "target/JByteMod-ReForked-${VERSION}.jar"
+          test -f "build/libs/JByteMod-ReForked-${VERSION}.jar"
           mkdir -p release-files
-          cp "target/JByteMod-ReForked-${VERSION}.jar" release-files/
+          cp "build/libs/JByteMod-ReForked-${VERSION}.jar" release-files/
           cd release-files
           sha256sum -- "JByteMod-ReForked-${VERSION}.jar" > SHA256SUMS-jar.txt
 
@@ -143,10 +144,11 @@ jobs:
         with:
           java-version: '25'
           distribution: 'microsoft'
-          cache: maven
+          cache: gradle
 
-      - name: Build with Maven
-        run: mvn -B clean package -U --file pom.xml
+      - name: Build with Gradle
+        shell: bash
+        run: ./gradlew clean build --refresh-dependencies
 
       - name: Install Inno Setup
         if: runner.os == 'Windows'
@@ -170,7 +172,7 @@ jobs:
 
       - name: Create checksums
         shell: bash
-        working-directory: target/installers
+        working-directory: build/installers
         run: |
           if command -v sha256sum > /dev/null 2>&1; then
             sha256sum -- * > "SHA256SUMS-${{ matrix.name }}.txt"
@@ -182,7 +184,7 @@ jobs:
         uses: softprops/action-gh-release@v3.0.4
         with:
           tag_name: latest
-          files: target/installers/*
+          files: build/installers/*
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

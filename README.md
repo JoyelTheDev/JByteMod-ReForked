@@ -105,7 +105,7 @@ The installers and portable archives bundle their own Java runtime, so nothing e
 ## Requirements
 
 - **JDK 25** or higher (for building, and for running the plain `.jar`; the installers do not need it)
-- Maven 3.9+ (for building from source only)
+- Gradle is provided by the included wrapper (`./gradlew`), nothing to install
 
 ---
 
@@ -131,20 +131,20 @@ Files can also be loaded via **File → Open** or by dragging them onto the wind
 ```sh
 git clone https://github.com/xbrowniecodez/JByteMod-ReForked.git
 cd JByteMod-ReForked
-mvn clean package
+./gradlew clean build
 ```
 
-The shaded JAR is written to `target/`. The build requires network access to resolve snapshot dependencies from the OW2 and Sonatype repositories.
+The shaded JAR is written to `build/libs/`. The build requires network access to resolve snapshot dependencies from the OW2 and Sonatype repositories.
 
 ### Building installers
 
-After `mvn clean package`, build a native installer for the operating system you are on:
+After `./gradlew clean build`, build a native installer for the operating system you are on:
 
 ```sh
 bash packaging/build-installer.sh
 ```
 
-Results are written to `target/installers/`. This needs a JDK 25 with `jpackage` on the `PATH`, plus the usual platform tooling: [Inno Setup 6](https://jrsoftware.org/isdl.php) on Windows (`.exe` installer and portable `.zip`), `fakeroot` on Linux (`.deb` and portable `.tar.gz`), and Xcode command line tools on macOS (`.dmg`). On Windows run the script from Git Bash.
+Results are written to `build/installers/`. This needs a JDK 25 with `jpackage` on the `PATH`, plus the usual platform tooling: [Inno Setup 6](https://jrsoftware.org/isdl.php) on Windows (`.exe` installer and portable `.zip`), `fakeroot` on Linux (`.deb` and portable `.tar.gz`), and Xcode command line tools on macOS (`.dmg`). On Windows run the script from Git Bash.
 
 Set `DRY_RUN=1` to print the `jpackage` commands without running them.
 
@@ -154,7 +154,7 @@ Set `DRY_RUN=1` to print the `jpackage` commands without running them.
 
 Releases are fully automatic and there is only ever one: **JByteMod ReForked Latest Build** (tag `latest`). Every push to `master` runs the **release** workflow, which:
 
-1. Builds the jar with Maven, removes the previous latest release, and publishes a fresh one with release notes and the newest commits.
+1. Builds the jar with Gradle, removes the previous latest release, and publishes a fresh one with release notes and the newest commits.
 2. Builds the Windows, Linux and macOS installers in parallel and attaches each one to that release as soon as it is ready, together with a `SHA256SUMS-*.txt` checksum file per platform.
 
 Nothing is uploaded as a workflow artifact; every file goes straight onto the release with `softprops/action-gh-release`. Because the release is replaced on every push, the Releases page always shows the newest files at the top and no per-build tags pile up.
