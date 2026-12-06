@@ -1,7 +1,6 @@
 package dev.joyel.attach;
 
-import dev.joyel.attach.activity.ActivityStatus;
-import dev.joyel.attach.activity.ActivityListing;
+import dev.joyel.attach.activity.*;
 
 import java.io.Closeable;
 import java.io.DataInputStream;

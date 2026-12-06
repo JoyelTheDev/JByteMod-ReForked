@@ -1,6 +1,6 @@
 package dev.joyel.attach;
 
-import dev.joyel.attach.activity.ActivityPanel;
+import dev.joyel.attach.activity.*;
 
 import javax.swing.JDialog;
 import javax.swing.JTabbedPane;
