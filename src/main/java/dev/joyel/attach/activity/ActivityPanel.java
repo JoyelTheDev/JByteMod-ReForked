@@ -1,5 +1,7 @@
 package dev.joyel.attach.activity;
 
+import dev.joyel.attach.*;
+
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
