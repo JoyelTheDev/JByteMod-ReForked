@@ -73,22 +73,6 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 25
 }
 
-def asmPatchIncludes = ['org/objectweb/asm/*.java', 'org/objectweb/asm/tree/*.java']
-def asmPatchSrc = file('src/main/java')
-def asmPatchOut = layout.buildDirectory.dir('classes/java/asmPatches').get().asFile
-
-sourceSets.main.java.exclude asmPatchIncludes
-
-def compileAsmPatches = tasks.register('compileAsmPatches', JavaCompile) {
-    source = fileTree(asmPatchSrc) { include asmPatchIncludes }
-    classpath = sourceSets.main.compileClasspath + files(sourceSets.main.java.destinationDirectory)
-    dependsOn 'compileJava'
-    destinationDirectory = asmPatchOut
-    options.annotationProcessorPath = configurations.annotationProcessor
-}
-
-sourceSets.main.output.dir(asmPatchOut, builtBy: compileAsmPatches)
-
 processResources {
     def tokens = [
         'project.name'     : project.name,
