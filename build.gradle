@@ -53,7 +53,7 @@ dependencies {
     implementation "org.ow2.asm:asm-util:$asmVersion"
     implementation "org.ow2.asm:asm:$asmVersion"
     implementation "de.brownie:koffee:$koffeeVersion"
-    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.4.21'
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.5.0'
     implementation "org.jd:jd-core:$jdCoreVersion"
     implementation "org.vineflower:vineflower:$vineflowerVersion"
     implementation 'de.brownie:dex-translator:2.3'
