@@ -1,5 +1,6 @@
 package dev.joyel.attach.activity;
 
+import dev.joyel.attach.AgentServer;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -19,11 +20,11 @@ import jdk.jfr.consumer.RecordedStackTrace;
 import jdk.jfr.consumer.RecordedThread;
 import jdk.jfr.consumer.RecordingStream;
 
-final class AgentActivity {
-    static final int OP_START = 0;
-    static final int OP_STOP = 1;
-    static final int OP_CLEAR = 2;
-    static final int OP_LIST = 3;
+public final class AgentActivity {
+    public static final int OP_START = 0;
+    public static final int OP_STOP = 1;
+    public static final int OP_CLEAR = 2;
+    public static final int OP_LIST = 3;
 
     static final String NET_READ = "NET READ";
     static final String NET_WRITE = "NET WRITE";
@@ -54,7 +55,7 @@ final class AgentActivity {
     private AgentActivity() {
     }
 
-    static void handle(DataInputStream input, DataOutputStream output) throws Exception {
+    public static void handle(DataInputStream input, DataOutputStream output) throws Exception {
         int operation = input.readUnsignedByte();
         switch (operation) {
             case OP_START -> {
@@ -74,7 +75,7 @@ final class AgentActivity {
         }
     }
 
-    static void shutdown() {
+    public static void shutdown() {
         stop();
         clear();
     }

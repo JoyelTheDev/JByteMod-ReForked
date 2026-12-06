@@ -58,7 +58,7 @@ public final class AgentServer {
     static final int COMMAND_AGENT_EXTENSION = 9;
     static final int COMMAND_CAPTURE = 10;
     static final int COMMAND_ACTIVITY = 11;
-    static final int RESPONSE_OK = 0;
+    public static final int RESPONSE_OK = 0;
     static final int RESPONSE_ERROR = 1;
     static final int RESPONSE_PROGRESS = 2;
 
@@ -628,7 +628,7 @@ public final class AgentServer {
         return output.toString();
     }
 
-    static void writeString(DataOutputStream output, String value) throws Exception {
+    public static void writeString(DataOutputStream output, String value) throws Exception {
         byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
         output.writeInt(bytes.length);
         output.write(bytes);
