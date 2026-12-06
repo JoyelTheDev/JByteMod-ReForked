@@ -107,7 +107,7 @@ jobs:
           git push -f origin refs/tags/latest
 
       - name: Publish GitHub release
-        uses: softprops/action-gh-release@v3.0.4
+        uses: softprops/action-gh-release@v3.0.5
         with:
           tag_name: latest
           target_commitish: ${{ github.sha }}
@@ -181,7 +181,7 @@ jobs:
           fi
 
       - name: Attach installers to release
-        uses: softprops/action-gh-release@v3.0.4
+        uses: softprops/action-gh-release@v3.0.5
         with:
           tag_name: latest
           files: build/installers/*
