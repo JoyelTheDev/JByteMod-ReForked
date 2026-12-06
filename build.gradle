@@ -84,11 +84,6 @@ def compileAsmPatches = tasks.register('compileAsmPatches', JavaCompile) {
     classpath = sourceSets.main.compileClasspath
     destinationDirectory = asmPatchOut
     options.annotationProcessorPath = configurations.annotationProcessor
-    options.compilerArgs += [
-        "--patch-module=org.objectweb.asm=${asmPatchSrc}/org/objectweb/asm",
-        "--patch-module=org.objectweb.asm.tree=${asmPatchSrc}/org/objectweb/asm/tree",
-        '--add-reads=org.objectweb.asm=ALL-UNNAMED'
-    ]
 }
 
 sourceSets.main.output.dir(asmPatchOut, builtBy: compileAsmPatches)
