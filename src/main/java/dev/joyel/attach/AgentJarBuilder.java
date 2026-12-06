@@ -1,8 +1,7 @@
 package dev.joyel.attach;
 
 
-import dev.joyel.attach.activity.AgentActivity;
-import dev.joyel.attach.*;
+import dev.joyel.attach.activity.*;
 
 import java.io.File;
 import java.io.FileOutputStream;
