@@ -359,6 +359,23 @@ public final class RemoteAgentConnection implements Closeable {
         return new CallTimeline(running, dropped, calls);
     }
 
+    public synchronized HttpTrace http(int operation) throws Exception {
+        output.writeByte(AgentServer.COMMAND_HTTP);
+        output.writeByte(operation);
+        output.flush();
+        checkResponse();
+        boolean running = input.readBoolean();
+        long dropped = input.readLong();
+        int count = readCount("HTTP request", 100_000);
+        List<HttpTrace.Request> requests = new ArrayList<>(count);
+        for (int index = 0; index < count; index++) {
+            requests.add(new HttpTrace.Request(Long.parseLong(AgentServer.readString(input)),
+                    AgentServer.readString(input), AgentServer.readString(input), AgentServer.readString(input),
+                    AgentServer.readString(input), AgentServer.readString(input), AgentServer.readString(input)));
+        }
+        return new HttpTrace(running, dropped, requests);
+    }
+
     public synchronized ActivityStatus activityStart() throws Exception {
         return activityStatusCall(AgentActivity.OP_START);
     }

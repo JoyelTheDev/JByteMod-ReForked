@@ -139,6 +139,11 @@ public final class RemoteJarArchive extends JarArchive implements Closeable {
         return connection.timelineDrain();
     }
 
+    public synchronized HttpTrace http(int operation) throws Exception {
+        requireRunning();
+        return connection.http(operation);
+    }
+
     public synchronized ActivityStatus activityStart() throws Exception {
         requireRunning();
         return connection.activityStart();

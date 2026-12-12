@@ -15,6 +15,7 @@ public final class AgentTimeline {
     public static final int OP_START = 0;
     public static final int OP_STOP = 1;
     public static final int OP_DRAIN = 2;
+
     private static final String EVENT = "jdk.MethodTrace";
     private static final int MAX_PENDING = 20000;
     private static final int BATCH = 5000;
