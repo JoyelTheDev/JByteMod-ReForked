@@ -58,6 +58,7 @@ public final class NativeBridgePanel extends JPanel {
     private final JButton analyzeButton = new JButton("Analyze with Ghidra");
     private final JButton openGhidraButton = new JButton("Open in Ghidra");
     private final JButton ghidraFolderButton = new JButton("Ghidra folder...");
+    private final JButton codeButton = new JButton("Side by side");
     private final JTextArea detail = new JTextArea();
     private final MethodModel methodModel = new MethodModel();
     private final LibraryModel libraryModel = new LibraryModel();
@@ -105,6 +106,7 @@ public final class NativeBridgePanel extends JPanel {
         JPanel bottom = new JPanel(new BorderLayout(0, 4));
         JPanel actions = new JPanel(new GridLayout(1, 0, 6, 0));
         actions.add(goToButton);
+        actions.add(codeButton);
         actions.add(saveLibraryButton);
         actions.add(exportButton);
         actions.add(analyzeButton);
@@ -121,6 +123,7 @@ public final class NativeBridgePanel extends JPanel {
         analyzeButton.addActionListener(event -> analyzeWithGhidra());
         openGhidraButton.addActionListener(event -> openGhidra());
         ghidraFolderButton.addActionListener(event -> chooseGhidraFolder());
+        codeButton.addActionListener(event -> showSideBySide());
         filterField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent event) {
@@ -433,6 +436,8 @@ public final class NativeBridgePanel extends JPanel {
         analyzeButton.setEnabled(idle && !scan.libraries().isEmpty());
         openGhidraButton.setEnabled(idle && ghidraHome() != null);
         ghidraFolderButton.setEnabled(idle);
+        codeButton.setEnabled(idle && tabs.getSelectedIndex() == 0 && selectedMethod() != null
+                && !NativeCodeView.candidates(scan, selectedMethod()).isEmpty());
     }
 
     private NativeLibrary libraryForSave() {
@@ -548,7 +553,7 @@ public final class NativeBridgePanel extends JPanel {
                 return;
             }
         }
-        Path root = Path.of(System.getProperty("user.home"), ".jbytemod", "ghidra");
+        Path root = Path.of(System.getProperty("user.home"), "jbytemod-ghidra");
         Path exportDirectory = root.resolve("export");
         Path projectDirectory = root.resolve("project");
         List<NativeLibrary> libraries = librariesToExport();
@@ -599,7 +604,7 @@ public final class NativeBridgePanel extends JPanel {
         Path project = lastProject;
         if (project == null) {
             Path candidate = GhidraRunner.projectFile(
-                    Path.of(System.getProperty("user.home"), ".jbytemod", "ghidra", "project"), "JByteMod");
+                    Path.of(System.getProperty("user.home"), "jbytemod-ghidra", "project"), "JByteMod");
             project = Files.isRegularFile(candidate) ? candidate : null;
         }
         try {
@@ -608,6 +613,54 @@ public final class NativeBridgePanel extends JPanel {
         } catch (Exception failure) {
             error("Could not start Ghidra: " + failure.getMessage());
         }
+    }
+
+    private void showSideBySide() {
+        NativeMethodInfo method = selectedMethod();
+        if (method == null) {
+            return;
+        }
+        Path home = ghidraHome();
+        if (home == null) {
+            chooseGhidraFolder();
+            home = ghidraHome();
+            if (home == null) {
+                return;
+            }
+        }
+        List<NativeLibrary> candidates = NativeCodeView.candidates(scan, method);
+        if (candidates.isEmpty()) {
+            return;
+        }
+        NativeLibrary library = candidates.get(0);
+        if (candidates.size() > 1) {
+            String[] paths = candidates.stream().map(NativeLibrary::path).toArray(String[]::new);
+            Object choice = JOptionPane.showInputDialog(this, "Choose a library", "Side by side",
+                    JOptionPane.QUESTION_MESSAGE, null, paths, paths[0]);
+            if (choice == null) {
+                return;
+            }
+            library = candidates.get(List.of(paths).indexOf((String) choice));
+        }
+        NativeLibrary chosen = library;
+        Path ghidra = home;
+        Path root = Path.of(System.getProperty("user.home"), "jbytemod-ghidra", "view");
+        String javaSide = NativeCodeView.javaSide(host.classes(), method);
+        StringBuilder log = new StringBuilder();
+        runTask("Decompiling with Ghidra (the first run can take a few minutes)...", () -> {
+            try {
+                return NativeCodeView.nativeSide(ghidra, scan, chosen, resources, root, method,
+                        line -> log.append(line).append('\n'));
+            } catch (java.io.IOException failure) {
+                String tail = log.substring(Math.max(0, log.length() - 3000));
+                SwingUtilities.invokeLater(() -> detail.setText(tail));
+                throw failure;
+            }
+        }, result -> {
+            statusLabel.setText("Native code ready.");
+            NativeCodeView.show(this, NativeCodeView.signature(method) + " - " + chosen.fileName(),
+                    javaSide, (String) result);
+        });
     }
 
     private interface Task {

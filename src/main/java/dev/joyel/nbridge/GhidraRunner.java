@@ -37,6 +37,12 @@ public final class GhidraRunner {
 
     public static int analyze(Path home, GhidraExporter.Result export, Path projectDirectory, String projectName,
                               Consumer<String> output) throws IOException, InterruptedException {
+        return analyze(home, export, projectDirectory, projectName, output, List.of());
+    }
+
+    public static int analyze(Path home, GhidraExporter.Result export, Path projectDirectory, String projectName,
+                              Consumer<String> output, List<String> extraArguments)
+            throws IOException, InterruptedException {
         if (!isValidHome(home)) {
             throw new IOException("Not a Ghidra installation folder: " + home);
         }
@@ -61,6 +67,7 @@ public final class GhidraRunner {
         command.add(export.directory().toString());
         command.add("-postScript");
         command.add(GhidraExporter.SCRIPT_NAME);
+        command.addAll(extraArguments);
 
         ProcessBuilder builder = new ProcessBuilder(command);
         builder.redirectErrorStream(true);
