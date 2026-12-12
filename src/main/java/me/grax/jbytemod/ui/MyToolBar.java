@@ -5,7 +5,6 @@ import de.xbrowniecodez.jbytemod.JByteMod;
 import me.grax.jbytemod.utils.ErrorDisplay;
 import dev.joyel.attach.DynamicDumpDialog;
 import dev.joyel.attach.RemoteJarArchive;
-import dev.joyel.decrypt.LoaderAnalysisDialog;
 import dev.joyel.nbridge.NativeBridgeDialog;
 import dev.joyel.nbridge.NativeHost;
 import org.objectweb.asm.tree.ClassNode;
@@ -72,29 +71,32 @@ public class MyToolBar extends JToolBar {
             menubar.searchLDC();
         }));
         this.addSeparator();
+        this.add(makeNavigationButton("Bytecode VM mapper", getIcon("table"), e -> new dev.joyel.vmmap.VmMapperDialog(jbm,
+                jbm.getJarArchive() == null || jbm.getJarArchive().getClasses() == null
+                        ? Map.of() : jbm.getJarArchive().getClasses(), jbm::selectMethod)));
         this.add(makeNavigationButton("Access Helper", getIcon("table"), e -> {
             new JAccessHelper().setVisible(true);
         }));
-        NativeHost host = new NativeHost() {
-            @Override
-            public Map<String, ClassNode> classes() {
-                return jbm.getJarArchive() == null || jbm.getJarArchive().getClasses() == null
-                        ? Map.of() : jbm.getJarArchive().getClasses();
-            }
+        this.add(makeNavigationButton("Native bridge", getIcon("native"), e -> {
+            NativeBridgeDialog.open(jbm, new NativeHost() {
+                @Override
+                public Map<String, ClassNode> classes() {
+                    return jbm.getJarArchive() == null || jbm.getJarArchive().getClasses() == null
+                            ? Map.of() : jbm.getJarArchive().getClasses();
+                }
 
-            @Override
-            public Map<String, byte[]> resources() {
-                return jbm.getJarArchive() == null || jbm.getJarArchive().getOutput() == null
-                        ? Map.of() : jbm.getJarArchive().getOutput();
-            }
+                @Override
+                public Map<String, byte[]> resources() {
+                    return jbm.getJarArchive() == null || jbm.getJarArchive().getOutput() == null
+                            ? Map.of() : jbm.getJarArchive().getOutput();
+                }
 
-            @Override
-            public void goTo(ClassNode classNode, MethodNode methodNode) {
-                jbm.selectMethod(classNode, methodNode);
-            }
-        };
-        this.add(makeNavigationButton("Native bridge", getIcon("native"), e -> NativeBridgeDialog.open(jbm, host)));
-        this.add(makeNavigationButton("Class decryptor analysis", getIcon("dump"), e -> LoaderAnalysisDialog.open(jbm, host)));
+                @Override
+                public void goTo(ClassNode classNode, MethodNode methodNode) {
+                    jbm.selectMethod(classNode, methodNode);
+                }
+            });
+        }));
         this.add(makeNavigationButton("Attach to other process", getIcon("plug"), e -> {
             menubar.openProcessSelection();
         }));
