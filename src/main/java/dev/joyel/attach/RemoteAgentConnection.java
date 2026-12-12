@@ -326,6 +326,39 @@ public final class RemoteAgentConnection implements Closeable {
         return result;
     }
 
+    public synchronized CallTimeline timelineStart(String filter) throws Exception {
+        output.writeByte(AgentServer.COMMAND_TIMELINE);
+        output.writeByte(AgentTimeline.OP_START);
+        AgentServer.writeString(output, filter);
+        return readTimeline();
+    }
+
+    public synchronized CallTimeline timelineStop() throws Exception {
+        output.writeByte(AgentServer.COMMAND_TIMELINE);
+        output.writeByte(AgentTimeline.OP_STOP);
+        return readTimeline();
+    }
+
+    public synchronized CallTimeline timelineDrain() throws Exception {
+        output.writeByte(AgentServer.COMMAND_TIMELINE);
+        output.writeByte(AgentTimeline.OP_DRAIN);
+        return readTimeline();
+    }
+
+    private CallTimeline readTimeline() throws Exception {
+        output.flush();
+        checkResponse();
+        boolean running = input.readBoolean();
+        long dropped = input.readLong();
+        int count = readCount("call", 100_000);
+        List<CallTimeline.Call> calls = new ArrayList<>(count);
+        for (int index = 0; index < count; index++) {
+            calls.add(new CallTimeline.Call(input.readLong(), input.readLong(),
+                    AgentServer.readString(input), AgentServer.readString(input)));
+        }
+        return new CallTimeline(running, dropped, calls);
+    }
+
     public synchronized ActivityStatus activityStart() throws Exception {
         return activityStatusCall(AgentActivity.OP_START);
     }

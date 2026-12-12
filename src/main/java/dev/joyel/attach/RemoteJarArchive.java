@@ -124,6 +124,21 @@ public final class RemoteJarArchive extends JarArchive implements Closeable {
         return connection.captureList(sinceSequence);
     }
 
+    public synchronized CallTimeline timelineStart(String filter) throws Exception {
+        requireRunning();
+        return connection.timelineStart(filter);
+    }
+
+    public synchronized CallTimeline timelineStop() throws Exception {
+        requireRunning();
+        return connection.timelineStop();
+    }
+
+    public synchronized CallTimeline timelineDrain() throws Exception {
+        requireRunning();
+        return connection.timelineDrain();
+    }
+
     public synchronized ActivityStatus activityStart() throws Exception {
         requireRunning();
         return connection.activityStart();

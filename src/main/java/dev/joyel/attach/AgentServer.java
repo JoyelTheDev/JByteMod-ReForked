@@ -40,7 +40,7 @@ import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class AgentServer {
-    public static final String PROTOCOL = "JByteMod-Agent/3";
+    public static final String PROTOCOL = "JByteMod-Agent/4";
     public static final String PORT_PROPERTY = "jbytemod.agent.port";
     public static final String TOKEN_PROPERTY = "jbytemod.agent.token";
     public static final String PROTOCOL_PROPERTY = "jbytemod.agent.protocol";
@@ -58,6 +58,7 @@ public final class AgentServer {
     static final int COMMAND_AGENT_EXTENSION = 9;
     static final int COMMAND_CAPTURE = 10;
     static final int COMMAND_ACTIVITY = 11;
+    static final int COMMAND_TIMELINE = 12;
     public static final int RESPONSE_OK = 0;
     static final int RESPONSE_ERROR = 1;
     static final int RESPONSE_PROGRESS = 2;
@@ -128,6 +129,10 @@ public final class AgentServer {
         }
         try {
             AgentActivity.shutdown();
+        } catch (Throwable ignored) {
+        }
+        try {
+            AgentTimeline.stop();
         } catch (Throwable ignored) {
         }
     }
@@ -261,6 +266,8 @@ public final class AgentServer {
                         AgentCapture.handle(input, output, instrumentation);
                     } else if (command == COMMAND_ACTIVITY) {
                         AgentActivity.handle(input, output);
+                    } else if (command == COMMAND_TIMELINE) {
+                        AgentTimeline.handle(input, output);
                     } else {
                         throw new IllegalArgumentException("Unknown agent command: " + command);
                     }

@@ -26,6 +26,7 @@ public final class AgentJarBuilder {
             addClass(AgentServer.class, output, entries);
             addClass(AgentCapture.class, output, entries);
             addClass(AgentActivity.class, output, entries);
+            addClass(AgentTimeline.class, output, entries);
         }
     }
 
