@@ -6,7 +6,7 @@
 </h1>
 
 [![Build](https://github.com/constnulled/JByteMod-ReForked/actions/workflows/release.yml/badge.svg)](https://github.com/constnulled/JByteMod-ReForked/releases/)
-[![Version](https://img.shields.io/badge/version-2.9.4-blue)](https://github.com/constnulled/JByteMod-ReForked/releases)
+[![Version](https://img.shields.io/badge/version-2.9.5-blue)](https://github.com/constnulled/JByteMod-ReForked/releases)
 [![Java](https://img.shields.io/badge/Java-25%2B-orange)](https://openjdk.org/projects/jdk/25/)
 [![License](https://img.shields.io/badge/license-GPL--2.0-green)](LICENSE)
 
