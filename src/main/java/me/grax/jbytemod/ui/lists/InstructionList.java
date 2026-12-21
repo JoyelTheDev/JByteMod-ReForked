@@ -2,10 +2,10 @@ package me.grax.jbytemod.ui.lists;
 
 import de.xbrowniecodez.jbytemod.Main;
 import de.xbrowniecodez.jbytemod.JByteMod;
-import de.xbrowniecodez.jbytemod.ui.lists.AdressList;
+import de.xbrowniecodez.jbytemod.ui.lists.AddressList;
 import me.grax.jbytemod.ui.JAnnotationEditor;
 import me.grax.jbytemod.ui.JSearch;
-import me.grax.jbytemod.ui.dialogue.InsnEditDialogue;
+import me.grax.jbytemod.ui.dialogue.InstructionEditorDialog;
 import me.grax.jbytemod.ui.lists.entries.FieldEntry;
 import me.grax.jbytemod.ui.lists.entries.InstrEntry;
 import me.grax.jbytemod.ui.lists.entries.PrototypeEntry;
@@ -32,16 +32,16 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
-public class MyCodeList extends JList<InstrEntry> {
+public class InstructionList extends JList<InstrEntry> {
     private JLabel editor;
-    private AdressList adressList;
+    private AddressList adressList;
     private ErrorList errorList;
     private BookmarkGutter bookmarkGutter;
     private MethodNode currentMethod;
     private ClassNode currentClass;
     private JByteMod jbm;
 
-    public MyCodeList(JByteMod jam, JLabel editor) {
+    public InstructionList(JByteMod jam, JLabel editor) {
         super(new LazyListModel<InstrEntry>());
         this.jbm = jam;
         this.editor = editor;
@@ -49,7 +49,7 @@ public class MyCodeList extends JList<InstrEntry> {
         this.setFocusable(false);
         this.addMouseListener(new MouseAdapter() {
             public void mousePressed(MouseEvent e) {
-                InstrEntry entry = MyCodeList.this.getSelectedValue();
+                InstrEntry entry = InstructionList.this.getSelectedValue();
                 if (entry == null) {
                     createPopupForEmptyList(jam);
                     return;
@@ -58,16 +58,16 @@ public class MyCodeList extends JList<InstrEntry> {
                 if (SwingUtilities.isRightMouseButton(e)) {
                     if (mn != null) {
                         AbstractInsnNode ain = entry.getInstr();
-                        rightClickMethod(jam, mn, ain, MyCodeList.this.getSelectedValuesList());
+                        rightClickMethod(jam, mn, ain, InstructionList.this.getSelectedValuesList());
                     } else {
-                        rightClickField(jam, (FieldEntry) entry, MyCodeList.this.getSelectedValuesList());
+                        rightClickField(jam, (FieldEntry) entry, InstructionList.this.getSelectedValuesList());
                     }
                 } else if (SwingUtilities.isLeftMouseButton(e) && e.getClickCount() == 2) {
                     if (mn != null) {
                         try {
-                            if (InsnEditDialogue.canEdit(entry.getInstr())) {
+                            if (InstructionEditorDialog.canEdit(entry.getInstr())) {
                                 MethodUndoManager.get(mn).snapshot(mn);
-                                new InsnEditDialogue(mn, entry.getInstr()).open();
+                                new InstructionEditorDialog(mn, entry.getInstr()).open();
                             }
                         } catch (Exception e1) {
                             new ErrorDisplay(e1);
@@ -75,11 +75,11 @@ public class MyCodeList extends JList<InstrEntry> {
                     } else {
                         FieldEntry fe = (FieldEntry) entry;
                         try {
-                            new InsnEditDialogue(null, fe.getFn()).open();
+                            new InstructionEditorDialog(null, fe.getFn()).open();
                         } catch (Exception e1) {
                             new ErrorDisplay(e1);
                         }
-                        MyCodeList.this.loadFields(fe.getCn());
+                        InstructionList.this.loadFields(fe.getCn());
                     }
                 }
             }
@@ -101,7 +101,7 @@ public class MyCodeList extends JList<InstrEntry> {
         am.put("search", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                new JSearch(MyCodeList.this).setVisible(true);
+                new JSearch(InstructionList.this).setVisible(true);
             }
         });
 
@@ -127,7 +127,7 @@ public class MyCodeList extends JList<InstrEntry> {
                 InstrEntry entry = getSelectedValue();
                 if (entry != null && entry.getMethod() != null) {
                     try {
-                        InsnEditDialogue.createInsertInsnDialog(entry.getMethod(), entry.getInstr(), true);
+                        InstructionEditorDialog.createInsertInsnDialog(entry.getMethod(), entry.getInstr(), true);
                         OpUtils.clearLabelCache();
                     } catch (Exception e1) {
                         new ErrorDisplay(e1);
@@ -209,7 +209,7 @@ public class MyCodeList extends JList<InstrEntry> {
                 if (BookmarkManager.get().isBookmarked(ain)) {
                     BookmarkManager.get().remove(ain);
                 } else {
-                    String label = JOptionPane.showInputDialog(MyCodeList.this, "Bookmark label (optional):", "");
+                    String label = JOptionPane.showInputDialog(InstructionList.this, "Bookmark label (optional):", "");
                     if (label != null) {
                         BookmarkManager.get().add(currentClass != null ? currentClass : jbm.getCurrentNode(),
                                 currentMethod, ain, label);
@@ -246,7 +246,7 @@ public class MyCodeList extends JList<InstrEntry> {
                 for (InstrEntry sel : selected) {
                     cn.fields.remove(((FieldEntry) sel).getFn());
                 }
-                MyCodeList.this.loadFields(cn);
+                InstructionList.this.loadFields(cn);
             });
             menu.add(remove);
             menu.add(copyText());
@@ -255,18 +255,18 @@ public class MyCodeList extends JList<InstrEntry> {
             JMenuItem edit = new JMenuItem(Main.INSTANCE.getJByteMod().getLanguageRes().getResource("edit"));
             edit.addActionListener(e -> {
                 try {
-                    new InsnEditDialogue(null, fle.getFn()).open();
+                    new InstructionEditorDialog(null, fle.getFn()).open();
                 } catch (Exception e1) {
                     new ErrorDisplay(e1);
                 }
-                MyCodeList.this.loadFields(cn);
+                InstructionList.this.loadFields(cn);
             });
             menu.add(edit);
             JMenuItem remove = new JMenuItem(Main.INSTANCE.getJByteMod().getLanguageRes().getResource("remove"));
             remove.addActionListener(new ActionListener() {
                 public void actionPerformed(ActionEvent e) {
                     cn.fields.remove(fle.getFn());
-                    MyCodeList.this.loadFields(cn);
+                    InstructionList.this.loadFields(cn);
                 }
             });
             menu.add(remove);
@@ -275,13 +275,13 @@ public class MyCodeList extends JList<InstrEntry> {
                 public void actionPerformed(ActionEvent e) {
                     try {
                         FieldNode fn = new FieldNode(1, "", "", "", null);
-                        if (new InsnEditDialogue(null, fn).open()) {
+                        if (new InstructionEditorDialog(null, fn).open()) {
                             cn.fields.add(fn);
                         }
                     } catch (Exception e1) {
                         new ErrorDisplay(e1);
                     }
-                    MyCodeList.this.loadFields(cn);
+                    InstructionList.this.loadFields(cn);
                 }
             });
             menu.add(add);
@@ -321,12 +321,12 @@ public class MyCodeList extends JList<InstrEntry> {
         StringBuilder sb = new StringBuilder();
         boolean html = Main.INSTANCE.getJByteMod().getOptions().get("copy_formatted").getBoolean();
         if (html) {
-            for (InstrEntry sel : MyCodeList.this.getSelectedValuesList()) {
+            for (InstrEntry sel : InstructionList.this.getSelectedValuesList()) {
                 sb.append(sel.toString());
                 sb.append("<br>");
             }
         } else {
-            for (InstrEntry sel : MyCodeList.this.getSelectedValuesList()) {
+            for (InstrEntry sel : InstructionList.this.getSelectedValuesList()) {
                 sb.append(sel.toEasyString());
                 sb.append("\n");
             }
@@ -348,7 +348,7 @@ public class MyCodeList extends JList<InstrEntry> {
                         mn.instructions.remove(sel.getInstr());
                     }
                     OpUtils.clearLabelCache();
-                    MyCodeList.this.loadInstructions(mn);
+                    InstructionList.this.loadInstructions(mn);
                 }
             });
             menu.add(remove);
@@ -362,7 +362,7 @@ public class MyCodeList extends JList<InstrEntry> {
 
                 public void actionPerformed(ActionEvent e) {
                     try {
-                        InsnEditDialogue.createInsertInsnDialog(mn, ain, false);
+                        InstructionEditorDialog.createInsertInsnDialog(mn, ain, false);
                         OpUtils.clearLabelCache();
                     } catch (Exception e1) {
                         new ErrorDisplay(e1);
@@ -374,7 +374,7 @@ public class MyCodeList extends JList<InstrEntry> {
             insert.addActionListener(new ActionListener() {
                 public void actionPerformed(ActionEvent e) {
                     try {
-                        InsnEditDialogue.createInsertInsnDialog(mn, ain, true);
+                        InstructionEditorDialog.createInsertInsnDialog(mn, ain, true);
                         OpUtils.clearLabelCache();
                     } catch (Exception e1) {
                         new ErrorDisplay(e1);
@@ -384,13 +384,13 @@ public class MyCodeList extends JList<InstrEntry> {
             insert.setAccelerator(KeyStroke.getKeyStroke('I', Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
             menu.add(insert);
 
-            if (InsnEditDialogue.canEdit(ain)) {
+            if (InstructionEditorDialog.canEdit(ain)) {
                 JMenuItem edit = new JMenuItem(Main.INSTANCE.getJByteMod().getLanguageRes().getResource("edit"));
                 edit.addActionListener(new ActionListener() {
                     public void actionPerformed(ActionEvent e) {
                         try {
                             MethodUndoManager.get(mn).snapshot(mn);
-                            new InsnEditDialogue(mn, ain).open();
+                            new InstructionEditorDialog(mn, ain).open();
                         } catch (Exception e1) {
                             new ErrorDisplay(e1);
                         }
@@ -556,7 +556,7 @@ public class MyCodeList extends JList<InstrEntry> {
             } else {
                 bookmarkItem = new JMenuItem("Add Bookmark");
                 bookmarkItem.addActionListener(e -> {
-                    String label = JOptionPane.showInputDialog(MyCodeList.this, "Bookmark label (optional):", "");
+                    String label = JOptionPane.showInputDialog(InstructionList.this, "Bookmark label (optional):", "");
                     if (label != null) {
                         BookmarkManager.get().add(jbm.getCurrentNode(), mn, ain, label);
                         if (bookmarkGutter != null) bookmarkGutter.update();
@@ -617,7 +617,7 @@ public class MyCodeList extends JList<InstrEntry> {
                     if (insn instanceof LabelNode label) labels.put(label, label);
                 mn.instructions.insert(ain, ain.clone(labels));
             }
-            MyCodeList.this.loadInstructions(mn);
+            InstructionList.this.loadInstructions(mn);
 
         } catch (Exception e1) {
             new ErrorDisplay(e1);
@@ -631,7 +631,7 @@ public class MyCodeList extends JList<InstrEntry> {
             add.addActionListener(new ActionListener() {
                 public void actionPerformed(ActionEvent e) {
                     try {
-                        InsnEditDialogue.createInsertInsnDialog(currentMethod, null, true);
+                        InstructionEditorDialog.createInsertInsnDialog(currentMethod, null, true);
                     } catch (Exception e1) {
                         new ErrorDisplay(e1);
                     }
@@ -646,13 +646,13 @@ public class MyCodeList extends JList<InstrEntry> {
                 public void actionPerformed(ActionEvent e) {
                     try {
                         FieldNode fn = new FieldNode(1, "", "", "", null);
-                        if (new InsnEditDialogue(null, fn).open()) {
+                        if (new InstructionEditorDialog(null, fn).open()) {
                             currentClass.fields.add(fn);
                         }
                     } catch (Exception e1) {
                         new ErrorDisplay(e1);
                     }
-                    MyCodeList.this.loadFields(currentClass);
+                    InstructionList.this.loadFields(currentClass);
                 }
 
             });
@@ -669,15 +669,15 @@ public class MyCodeList extends JList<InstrEntry> {
     protected void addPopupListener(JPopupMenu menu) {
         menu.addPopupMenuListener(new PopupMenuListener() {
             public void popupMenuCanceled(PopupMenuEvent popupMenuEvent) {
-                MyCodeList.this.setFocusable(true);
+                InstructionList.this.setFocusable(true);
             }
 
             public void popupMenuWillBecomeInvisible(PopupMenuEvent popupMenuEvent) {
-                MyCodeList.this.setFocusable(true);
+                InstructionList.this.setFocusable(true);
             }
 
             public void popupMenuWillBecomeVisible(PopupMenuEvent popupMenuEvent) {
-                MyCodeList.this.setFocusable(false);
+                InstructionList.this.setFocusable(false);
             }
         });
     }
@@ -710,7 +710,7 @@ public class MyCodeList extends JList<InstrEntry> {
         return true;
     }
 
-    public void setAdressList(AdressList adressList) {
+    public void setAddressList(AddressList adressList) {
         this.adressList = adressList;
     }
 

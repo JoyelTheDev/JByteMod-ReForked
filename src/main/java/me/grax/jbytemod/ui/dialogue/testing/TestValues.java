@@ -1,6 +1,6 @@
 package me.grax.jbytemod.ui.dialogue.testing;
 
-import me.grax.jbytemod.ui.dialogue.InsnEditDialogue;
+import me.grax.jbytemod.ui.dialogue.InstructionEditorDialog;
 
 import java.lang.reflect.Field;
 import java.util.Arrays;
@@ -28,7 +28,7 @@ public class TestValues {
     public static void main(String[] args) throws IllegalArgumentException, IllegalAccessException {
         //JByteMod.initialize();
         TestValues tv = new TestValues();
-        new InsnEditDialogue(null, tv).open();
+        new InstructionEditorDialog(null, tv).open();
         for (Field f : tv.getClass().getDeclaredFields()) {
             System.out.println(f.getName() + " " + f.get(tv));
         }

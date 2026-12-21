@@ -16,12 +16,12 @@ import java.awt.event.MouseEvent;
 import java.util.HashMap;
 
 public class ErrorList extends JList<Mistake> {
-    private MyCodeList cl;
+    private InstructionList cl;
     private ImageIcon warning;
     private ListCellRenderer<? super Mistake> oldRenderer;
     private JByteMod jbm;
 
-    public ErrorList(JByteMod jbm, MyCodeList cl) {
+    public ErrorList(JByteMod jbm, InstructionList cl) {
         super(new DefaultListModel<Mistake>());
         this.jbm = jbm;
         this.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));

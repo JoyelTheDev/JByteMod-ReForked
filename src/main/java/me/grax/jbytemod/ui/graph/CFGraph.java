@@ -10,7 +10,7 @@ import com.mxgraph.view.mxStylesheet;
 import de.xbrowniecodez.jbytemod.Main;
 import lombok.Getter;
 import me.grax.jbytemod.analysis.block.Block;
-import me.grax.jbytemod.ui.dialogue.InsnEditDialogue;
+import me.grax.jbytemod.ui.dialogue.InstructionEditorDialog;
 import me.grax.jbytemod.utils.ErrorDisplay;
 import org.objectweb.asm.tree.AbstractInsnNode;
 
@@ -126,7 +126,7 @@ public class CFGraph extends mxGraph {
             int instructionIndex = (int) Math.floor(block.getNodes().size() * clickRatio);
             try {
                 AbstractInsnNode instruction = block.getNodes().get(instructionIndex);
-                if (InsnEditDialogue.canEdit(instruction) && new InsnEditDialogue(Main.INSTANCE.getJByteMod().getCurrentMethod(), instruction).open()) {
+                if (InstructionEditorDialog.canEdit(instruction) && new InstructionEditorDialog(Main.INSTANCE.getJByteMod().getCurrentMethod(), instruction).open()) {
                     Main.INSTANCE.getJByteMod().getControlFlowPanel().generateList();
                 }
             } catch (Exception ex) {

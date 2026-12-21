@@ -1,7 +1,7 @@
 package de.xbrowniecodez.jbytemod.ui.lists;
 
 import de.xbrowniecodez.jbytemod.Main;
-import me.grax.jbytemod.ui.dialogue.InsnEditDialogue;
+import me.grax.jbytemod.ui.dialogue.InstructionEditorDialog;
 import me.grax.jbytemod.ui.lists.entries.LVPEntry;
 import me.grax.jbytemod.utils.ErrorDisplay;
 import org.objectweb.asm.tree.ClassNode;
@@ -15,7 +15,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 
-public class LVPList extends JList<LVPEntry> {
+public class LocalVariableList extends JList<LVPEntry> {
 
     private ClassNode currentClassNode;
     private MethodNode currentMethodNode;
@@ -91,7 +91,7 @@ public class LVPList extends JList<LVPEntry> {
 
         for (LVPEntry selected : selectedEntries) {
             try {
-                new InsnEditDialogue(currentMethodNode, selected.getLvn()).open();
+                new InstructionEditorDialog(currentMethodNode, selected.getLvn()).open();
             } catch (Exception ex) {
                 new ErrorDisplay(ex);
             }
@@ -103,7 +103,7 @@ public class LVPList extends JList<LVPEntry> {
         if (currentMethodNode == null) return;
         LocalVariableNode lvn = new LocalVariableNode("", "", "", null, null, currentMethodNode.localVariables.size());
         try {
-            if (new InsnEditDialogue(currentMethodNode, lvn).open()) {
+            if (new InstructionEditorDialog(currentMethodNode, lvn).open()) {
                 if (lvn.start != null && lvn.end != null) {
                     currentMethodNode.localVariables.add(lvn);
                     refreshList();

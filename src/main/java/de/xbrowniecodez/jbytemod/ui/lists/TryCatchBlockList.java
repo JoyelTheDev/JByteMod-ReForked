@@ -1,7 +1,7 @@
 package de.xbrowniecodez.jbytemod.ui.lists;
 
 import de.xbrowniecodez.jbytemod.Main;
-import me.grax.jbytemod.ui.dialogue.InsnEditDialogue;
+import me.grax.jbytemod.ui.dialogue.InstructionEditorDialog;
 import me.grax.jbytemod.ui.lists.entries.TCBEntry;
 import me.grax.jbytemod.utils.ErrorDisplay;
 import org.objectweb.asm.tree.ClassNode;
@@ -15,7 +15,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 
-public class TCBList extends JList<TCBEntry> {
+public class TryCatchBlockList extends JList<TCBEntry> {
 
     private ClassNode currentClassNode;
     private MethodNode currentMethodNode;
@@ -90,7 +90,7 @@ public class TCBList extends JList<TCBEntry> {
                 if (tcbn.type == null) {
                     tcbn.type = "";
                 }
-                new InsnEditDialogue(currentMethodNode, tcbn).open();
+                new InstructionEditorDialog(currentMethodNode, tcbn).open();
                 if (tcbn.type != null && tcbn.type.isEmpty()) {
                     tcbn.type = null;
                 }
@@ -103,7 +103,7 @@ public class TCBList extends JList<TCBEntry> {
 
     private void insertEntry(ActionEvent e) {
         TryCatchBlockNode tcbn = new TryCatchBlockNode(null, null, null, "");
-        if (new InsnEditDialogue(currentMethodNode, tcbn).open()) {
+        if (new InstructionEditorDialog(currentMethodNode, tcbn).open()) {
             if (tcbn.handler != null && tcbn.start != null && tcbn.end != null) {
                 if (tcbn.type != null && tcbn.type.isEmpty()) {
                     tcbn.type = null;

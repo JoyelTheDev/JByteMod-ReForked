@@ -3,7 +3,7 @@ package me.grax.jbytemod.ui;
 import de.xbrowniecodez.jbytemod.Main;
 import de.xbrowniecodez.jbytemod.JByteMod;
 import me.grax.jbytemod.JarArchive;
-import me.grax.jbytemod.ui.dialogue.InsnEditDialogue;
+import me.grax.jbytemod.ui.dialogue.InstructionEditorDialog;
 import me.grax.jbytemod.ui.tree.SortedTreeNode;
 import me.grax.jbytemod.utils.ErrorDisplay;
 import me.grax.jbytemod.utils.MethodUtils;
@@ -281,7 +281,7 @@ public class ClassTree extends JTree implements IDropUser {
                             JMenuItem edit = new JMenuItem(Main.INSTANCE.getJByteMod().getLanguageRes().getResource("edit"));
                             edit.addActionListener(new ActionListener() {
                                 public void actionPerformed(ActionEvent e) {
-                                    new InsnEditDialogue(mn, mn).open();
+                                    new InstructionEditorDialog(mn, mn).open();
                                     changedChilds((TreeNode) model.getRoot());
                                 }
                             });
@@ -371,7 +371,7 @@ public class ClassTree extends JTree implements IDropUser {
                                 public void actionPerformed(ActionEvent e) {
                                     MethodNode mn = new MethodNode(1, "", "()V", null, null);
                                     mn.maxLocals = 1;
-                                    if (new InsnEditDialogue(mn, mn).open()) {
+                                    if (new InstructionEditorDialog(mn, mn).open()) {
                                         if (mn.name.isEmpty() || mn.desc.isEmpty()) {
                                             ErrorDisplay.error("Method name / desc cannot be empty");
                                             return;
@@ -386,7 +386,7 @@ public class ClassTree extends JTree implements IDropUser {
                             JMenuItem edit = new JMenuItem(Main.INSTANCE.getJByteMod().getLanguageRes().getResource("edit"));
                             edit.addActionListener(new ActionListener() {
                                 public void actionPerformed(ActionEvent e) {
-                                    if (new InsnEditDialogue(mn, cn).open()) {
+                                    if (new InstructionEditorDialog(mn, cn).open()) {
                                         jbm.refreshTree();
                                     }
                                 }
@@ -451,7 +451,7 @@ public class ClassTree extends JTree implements IDropUser {
                                     cn.version = 52;
                                     cn.name = getPath(stn);
                                     cn.superName = "java/lang/Object";
-                                    if (new InsnEditDialogue(mn, cn).open()) {
+                                    if (new InstructionEditorDialog(mn, cn).open()) {
                                         jbm.getJarArchive().getClasses().put(cn.name, cn);
                                         jbm.refreshTree();
                                     }

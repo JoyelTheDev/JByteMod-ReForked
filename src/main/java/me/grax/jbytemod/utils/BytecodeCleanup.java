@@ -18,11 +18,11 @@ import com.javadeobfuscator.deobfuscator.utils.Utils;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
-public class DeobfusacteUtils {
+public class BytecodeCleanup {
     // Some of them are from https://github.com/java-deobfuscator or https://github.com/ItzSomebody/Radon/
 
     public static void fixSignature(Map<String, ClassNode> classes){
-        classes.values().forEach(DeobfusacteUtils::fixSignature);
+        classes.values().forEach(BytecodeCleanup::fixSignature);
     }
 
     public static void fixSignature(ClassNode classNode) {
@@ -63,7 +63,7 @@ public class DeobfusacteUtils {
     }
 
     public static void removeLineNumber(Map<String, ClassNode> classes){
-        classes.values().forEach(DeobfusacteUtils::removeLineNumber);
+        classes.values().forEach(BytecodeCleanup::removeLineNumber);
     }
 
     public static void removeLineNumber(ClassNode classNode) {
@@ -78,7 +78,7 @@ public class DeobfusacteUtils {
     }
 
     public static void removeLocalVariable(Map<String, ClassNode> classes) {
-        classes.values().forEach(DeobfusacteUtils::removeLocalVariable);
+        classes.values().forEach(BytecodeCleanup::removeLocalVariable);
     }
 
     public static void removeLocalVariable(ClassNode classNode){
@@ -88,7 +88,7 @@ public class DeobfusacteUtils {
     }
 
     public static void removeSyntheticBridge(Map<String, ClassNode> classes){
-        classes.values().forEach(DeobfusacteUtils::removeSyntheticBridge);
+        classes.values().forEach(BytecodeCleanup::removeSyntheticBridge);
     }
 
     public static void removeSyntheticBridge(ClassNode classNode){
@@ -104,7 +104,7 @@ public class DeobfusacteUtils {
     }
 
     public static void removeIllegalVarargs(Map<String, ClassNode> classes){
-        classes.values().forEach(DeobfusacteUtils::removeIllegalVarargs);
+        classes.values().forEach(BytecodeCleanup::removeIllegalVarargs);
     }
 
     public static void removeIllegalVarargs(ClassNode classNode) {
@@ -726,7 +726,7 @@ public class DeobfusacteUtils {
     }
 
     public static void removeIllegalInvisibleAnnotations(Map<String, ClassNode> classes){
-        classes.values().forEach(DeobfusacteUtils::removeIllegalInvisibleAnnotations);
+        classes.values().forEach(BytecodeCleanup::removeIllegalInvisibleAnnotations);
     }
 
     public static void removeIllegalInvisibleAnnotations(ClassNode classNode){

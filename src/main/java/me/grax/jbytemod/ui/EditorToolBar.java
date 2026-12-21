@@ -16,15 +16,15 @@ import java.awt.event.ActionListener;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
-public class MyToolBar extends JToolBar {
+public class EditorToolBar extends JToolBar {
     private static final int ICON_SIZE = 20;
-    private final MyMenuBar menubar;
+    private final MainMenuBar menubar;
     private JButton reloadButton;
     private JButton applyButton;
     private JToggleButton freezeButton;
 
-    public MyToolBar(JByteMod jbm) {
-        this.menubar = (MyMenuBar) jbm.getJMenuBar();
+    public EditorToolBar(JByteMod jbm) {
+        this.menubar = (MainMenuBar) jbm.getJMenuBar();
         this.setFloatable(false);
         if (!menubar.isAgent()) {
             this.add(makeNavigationButton(Main.INSTANCE.getJByteMod().getLanguageRes().getResource("load"), getIcon("load"), e -> {

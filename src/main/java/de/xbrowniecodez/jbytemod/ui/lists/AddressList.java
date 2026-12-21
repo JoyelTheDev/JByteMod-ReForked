@@ -1,6 +1,6 @@
 package de.xbrowniecodez.jbytemod.ui.lists;
 
-import me.grax.jbytemod.ui.lists.MyCodeList;
+import me.grax.jbytemod.ui.lists.InstructionList;
 import me.grax.jbytemod.ui.lists.entries.InstrEntry;
 import me.grax.jbytemod.utils.gui.SwingUtils;
 import me.grax.jbytemod.utils.list.LazyListModel;
@@ -8,13 +8,13 @@ import me.grax.jbytemod.utils.list.LazyListModel;
 import javax.swing.*;
 import java.awt.*;
 
-public class AdressList extends JList<String> {
-    private final MyCodeList myCodeList;
+public class AddressList extends JList<String> {
+    private final InstructionList myCodeList;
 
-    public AdressList(MyCodeList myCodeList) {
+    public AddressList(InstructionList myCodeList) {
         super(new DefaultListModel<>());
         this.myCodeList = myCodeList;
-        myCodeList.setAdressList(this);
+        myCodeList.setAddressList(this);
         this.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
         this.updateAdr();
         this.setSelectionModel(new DefaultListSelectionModel() {

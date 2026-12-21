@@ -10,7 +10,7 @@ public class MySplitPane extends JSplitPane {
     private JPanel leftSide;
 
     public MySplitPane(JByteMod jbm, ClassTree classTree) {
-        rightSide = new MyTabbedPane(jbm);
+        rightSide = new EditorTabbedPane(jbm);
         leftSide = new JPanel();
         leftSide.setLayout(new BorderLayout(0, 0));
         leftSide.add(new JLabel(" " + Main.INSTANCE.getJByteMod().getLanguageRes().getResource("java_archive")), BorderLayout.NORTH);

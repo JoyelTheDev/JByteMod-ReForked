@@ -20,12 +20,12 @@ import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
-public class MyTabbedPane extends JTabbedPane {
+public class EditorTabbedPane extends JTabbedPane {
     private MyEditorTab editorTab;
     private JarWidePatternSearchPanel patternSearchPanel;
     private final ResourceEditorPanel resourceEditor;
 
-    public MyTabbedPane(JByteMod jbm) {
+    public EditorTabbedPane(JByteMod jbm) {
         this.editorTab = new MyEditorTab(jbm);
         this.addTab("Editor", editorTab);
         this.resourceEditor = new ResourceEditorPanel(jbm);
@@ -47,15 +47,12 @@ public class MyTabbedPane extends JTabbedPane {
         this.addTab("Opcodes", this.withBorder(new JLabel("Opcodes"), new OpcodeTable()));
         BookmarkPanel bookmarkPanel = new BookmarkPanel(jbm);
         this.addTab("Bookmarks", this.withBorder(new JLabel("Bookmarks"), bookmarkPanel));
-        //MethodRefPanel mrp = new MethodRefPanel(jbm);
-        //jbm.setMethodRefPanel(mrp);
-        //this.addTab("References", mrp);
         jbm.setTabbedPane(this);
         this.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent me) {
                 if (me.getButton() == 3) {
-                    int tabNr = ((TabbedPaneUI) getUI()).tabForCoordinate(MyTabbedPane.this, me.getX(), me.getY());
+                    int tabNr = ((TabbedPaneUI) getUI()).tabForCoordinate(EditorTabbedPane.this, me.getX(), me.getY());
                     if (tabNr == 0) {
                         JPopupMenu menu = new JPopupMenu();
                         for (ClassNode cn : Main.INSTANCE.getJByteMod().getLastSelectedTreeEntries().keySet()) {

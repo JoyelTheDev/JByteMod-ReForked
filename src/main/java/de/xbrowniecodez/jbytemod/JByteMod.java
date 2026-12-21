@@ -20,12 +20,12 @@ import me.grax.jbytemod.JarArchive;
 import me.grax.jbytemod.res.LanguageRes;
 import me.grax.jbytemod.res.Options;
 import me.grax.jbytemod.ui.*;
-import de.xbrowniecodez.jbytemod.ui.lists.LVPList;
+import de.xbrowniecodez.jbytemod.ui.lists.LocalVariableList;
 import me.grax.jbytemod.ui.graph.ControlFlowPanel;
-import me.grax.jbytemod.ui.lists.MyCodeList;
+import me.grax.jbytemod.ui.lists.InstructionList;
 import dev.joyel.tutorial.TutorialDialog;
 import de.xbrowniecodez.jbytemod.ui.lists.SearchList;
-import de.xbrowniecodez.jbytemod.ui.lists.TCBList;
+import de.xbrowniecodez.jbytemod.ui.lists.TryCatchBlockList;
 import me.grax.jbytemod.ui.tree.SortedTreeNode;
 import me.grax.jbytemod.utils.ErrorDisplay;
 import me.grax.jbytemod.utils.task.LoadTask;
@@ -70,18 +70,18 @@ public class JByteMod extends JFrame {
     private Instrumentation agentInstrumentation;
     private Options options;
     private ClassTree jarTree;
-    private MyCodeList codeList;
+    private InstructionList codeList;
     private PageEndPanel pageEndPanel;
     private SearchList searchList;
     private DecompilerPanel decompilerPanel;
     private ControlFlowPanel controlFlowPanel;
-    private TCBList tcbList;
-    private MyTabbedPane tabbedPane;
+    private TryCatchBlockList tcbList;
+    private EditorTabbedPane tabbedPane;
     private InfoPanel infoPanel;
     private MetricsPanel metricsPanel;
-    private LVPList lvpList;
-    private MyMenuBar myMenuBar;
-    private MyToolBar toolBar;
+    private LocalVariableList lvpList;
+    private MainMenuBar myMenuBar;
+    private EditorToolBar toolBar;
     private CardLayout workspaceLayout;
     private JPanel workspaceCards;
     private WelcomePanel welcomePanel;
@@ -112,17 +112,17 @@ public class JByteMod extends JFrame {
                 setIconImage(javax.imageio.ImageIO.read(iconUrl));
             }
         } catch (Exception ignored) {}
-        setJMenuBar(myMenuBar = new MyMenuBar(this, agent));
+        setJMenuBar(myMenuBar = new MainMenuBar(this, agent));
         jarTree = new ClassTree(this);
         JPanel contentPane = new JPanel();
         contentPane.setBorder(new EmptyBorder(5, 5, 5, 5));
         contentPane.setLayout(new BorderLayout(5, 5));
         setContentPane(contentPane);
-        setTcbList(new TCBList());
-        setLvpList(new LVPList());
+        setTcbList(new TryCatchBlockList());
+        setLvpList(new LocalVariableList());
         createSplitPane(contentPane, agent);
         contentPane.add(pageEndPanel = new PageEndPanel(), BorderLayout.PAGE_END);
-        contentPane.add(toolBar = new MyToolBar(this), BorderLayout.PAGE_START);
+        contentPane.add(toolBar = new EditorToolBar(this), BorderLayout.PAGE_START);
 
         if (jarArchive != null) {
             refreshTree();
@@ -465,7 +465,7 @@ public class JByteMod extends JFrame {
     }
 
     private void installAgentChrome(boolean agentMode) {
-        setJMenuBar(myMenuBar = new MyMenuBar(this, agentMode));
+        setJMenuBar(myMenuBar = new MainMenuBar(this, agentMode));
         if (pluginManager != null) {
             myMenuBar.addPluginMenu(pluginManager.getPlugins());
         }
@@ -473,7 +473,7 @@ public class JByteMod extends JFrame {
         if (toolBar != null) {
             contentPane.remove(toolBar);
         }
-        contentPane.add(toolBar = new MyToolBar(this), BorderLayout.PAGE_START);
+        contentPane.add(toolBar = new EditorToolBar(this), BorderLayout.PAGE_START);
     }
 
     public void selectResource(String path) {
@@ -600,10 +600,10 @@ public class JByteMod extends JFrame {
 
     public void setMetricsPanel(MetricsPanel p) { this.metricsPanel = p; }
     public MetricsPanel getMetricsPanel() { return metricsPanel; }
-    public me.grax.jbytemod.ui.MyTabbedPane getTabbedPane() { return tabbedPane; }
-    public me.grax.jbytemod.ui.MyMenuBar getMyMenuBar() { return myMenuBar; }
+    public me.grax.jbytemod.ui.EditorTabbedPane getTabbedPane() { return tabbedPane; }
+    public me.grax.jbytemod.ui.MainMenuBar getMyMenuBar() { return myMenuBar; }
     public me.grax.jbytemod.ui.PageEndPanel getPageEndPanel() { return pageEndPanel; }
-    public me.grax.jbytemod.ui.lists.MyCodeList getCodeList() { return codeList; }
+    public me.grax.jbytemod.ui.lists.InstructionList getCodeList() { return codeList; }
     public me.grax.jbytemod.ui.ClassTree getJarTree() { return jarTree; }
     public de.xbrowniecodez.jbytemod.ui.lists.SearchList getSearchList() { return searchList; }
     public me.grax.jbytemod.res.Options getOptions() { return options; }

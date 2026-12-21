@@ -1,7 +1,7 @@
 package me.grax.jbytemod.ui;
 
 import de.xbrowniecodez.jbytemod.Main;
-import me.grax.jbytemod.ui.lists.MyCodeList;
+import me.grax.jbytemod.ui.lists.InstructionList;
 import me.grax.jbytemod.ui.lists.entries.InstrEntry;
 import me.grax.jbytemod.utils.list.LazyListModel;
 
@@ -11,12 +11,12 @@ import java.awt.*;
 
 public class JSearch extends JDialog {
 
-    private MyCodeList list;
+    private InstructionList list;
     private JTextField tf;
     private JCheckBox mc;
     private JCheckBox ww;
 
-    public JSearch(MyCodeList list) {
+    public JSearch(InstructionList list) {
         this.list = list;
         this.setTitle("Code List Search");
         this.setDefaultCloseOperation(DISPOSE_ON_CLOSE);

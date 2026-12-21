@@ -1,6 +1,6 @@
 package me.grax.jbytemod.bookmark;
 
-import me.grax.jbytemod.ui.lists.MyCodeList;
+import me.grax.jbytemod.ui.lists.InstructionList;
 import me.grax.jbytemod.ui.lists.entries.InstrEntry;
 import me.grax.jbytemod.utils.gui.SwingUtils;
 import me.grax.jbytemod.utils.list.LazyListModel;
@@ -13,9 +13,9 @@ public class BookmarkGutter extends JList<String> {
     private static final String MARKED = "\u2605";
     private static final String EMPTY = " ";
 
-    private final MyCodeList codeList;
+    private final InstructionList codeList;
 
-    public BookmarkGutter(MyCodeList codeList) {
+    public BookmarkGutter(InstructionList codeList) {
         super(new DefaultListModel<>());
         this.codeList = codeList;
         this.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));

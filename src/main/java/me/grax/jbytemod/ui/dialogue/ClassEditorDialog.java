@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-public class ClassDialogue {
+public class ClassEditorDialog {
 
     private static final List<String> noChilds = Arrays.asList(String.class.getName(), Integer.class.getName(), int.class.getName(),
             char.class.getName(), Character.class.getName(), boolean.class.getName(), Boolean.class.getName(), char[].class.getName(),
@@ -31,11 +31,11 @@ public class ClassDialogue {
     private ArrayList<Field> fields;
     private String title;
 
-    public ClassDialogue(Object object) {
+    public ClassEditorDialog(Object object) {
         this(object, "Edit " + object.getClass().getSimpleName());
     }
 
-    public ClassDialogue(Object object, String title) {
+    public ClassEditorDialog(Object object, String title) {
         if (object instanceof AbstractCollection<?>) {
             object = ((AbstractCollection<?>) object).toArray(); //we already have an editing table for that
         }
@@ -211,7 +211,7 @@ public class ClassDialogue {
                     edit.addActionListener(e -> {
                         try {
                             //should still be the same class type
-                            ClassDialogue dialogue = ClassDialogue.this.init(value == null ? f.getType().newInstance() : value);
+                            ClassEditorDialog dialogue = ClassEditorDialog.this.init(value == null ? f.getType().newInstance() : value);
                             if (dialogue.open()) {
                                 f.set(object, dialogue.getObject());
                             }
@@ -253,7 +253,7 @@ public class ClassDialogue {
                     edit.addActionListener(e -> {
                         try {
                             //should still be the same class type
-                            ClassDialogue dialogue = ClassDialogue.this.init(value);
+                            ClassEditorDialog dialogue = ClassEditorDialog.this.init(value);
                             if (dialogue.open()) {
                                 f.set(object, dialogue.getObject());
                             }
@@ -289,8 +289,8 @@ public class ClassDialogue {
         return false;
     }
 
-    protected ClassDialogue init(Object value) {
-        return new ClassDialogue(value);
+    protected ClassEditorDialog init(Object value) {
+        return new ClassEditorDialog(value);
     }
 
     protected void addSpecialInputs(Object object, JPanel leftText, JPanel rightInput) {
@@ -654,7 +654,7 @@ public class ClassDialogue {
                 rightInput.add(wrap(o, getModifiedSpecial(o, o.getClass().getName(), o.getClass())));
             } else if (hasNoChilds(o.getClass())) {
                 try {
-                    rightInput.add(wrap(o, ClassDialogue.this.getComponent(o.getClass(), o)));
+                    rightInput.add(wrap(o, ClassEditorDialog.this.getComponent(o.getClass(), o)));
                 } catch (IllegalArgumentException | IllegalAccessException e) {
                     e.printStackTrace();
                 }
@@ -662,7 +662,7 @@ public class ClassDialogue {
                 JButton edit = new JButton(Main.INSTANCE.getJByteMod().getLanguageRes().getResource("edit"));
                 edit.addActionListener(e -> {
                     try {
-                        ClassDialogue dialogue = ClassDialogue.this.init(o);
+                        ClassEditorDialog dialogue = ClassEditorDialog.this.init(o);
                         dialogue.open();
                     } catch (Exception ex) {
                         ex.printStackTrace();
@@ -714,7 +714,7 @@ public class ClassDialogue {
             JComboBox<String> ldctype = new JComboBox<String>(new String[]{"String", "float", "double", "int", "long", "Class", "Handle"});
             handleButton.addActionListener(e -> {
                 try {
-                    InsnEditDialogue dialogue = new InsnEditDialogue(null, bsmHandle);
+                    InstructionEditorDialog dialogue = new InstructionEditorDialog(null, bsmHandle);
                     if (dialogue.open()) {
                         bsmHandle = (Handle) dialogue.getObject();
                     }

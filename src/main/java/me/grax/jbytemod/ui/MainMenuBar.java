@@ -19,9 +19,9 @@ import me.grax.jbytemod.undo.MethodUndoManager;
 import me.grax.jbytemod.res.LanguageRes;
 import me.grax.jbytemod.res.Option;
 import me.grax.jbytemod.res.Options;
-import me.grax.jbytemod.ui.dialogue.ClassDialogue;
+import me.grax.jbytemod.ui.dialogue.ClassEditorDialog;
 import me.grax.jbytemod.ui.lists.entries.SearchEntry;
-import me.grax.jbytemod.utils.DeobfusacteUtils;
+import me.grax.jbytemod.utils.BytecodeCleanup;
 import me.grax.jbytemod.utils.ErrorDisplay;
 import me.grax.jbytemod.utils.TextUtils;
 import me.grax.jbytemod.utils.attach.AttachUtils;
@@ -47,15 +47,15 @@ import java.io.File;
 import java.util.*;
 import java.util.List;
 
-public class MyMenuBar extends JMenuBar {
+public class MainMenuBar extends JMenuBar {
 
-    private static final Icon searchIcon = new ImageIcon(MyMenuBar.class.getResource("/resources/search.png"));
+    private static final Icon searchIcon = new ImageIcon(MainMenuBar.class.getResource("/resources/search.png"));
     private JByteMod jbm;
     private File lastFile;
     private java.lang.ref.WeakReference<me.grax.jbytemod.JarArchive> lastSaveArchive = new java.lang.ref.WeakReference<>(null);
     private boolean agent;
 
-    public MyMenuBar(JByteMod jam, boolean agent) {
+    public MainMenuBar(JByteMod jam, boolean agent) {
         this.jbm = jam;
         this.agent = agent;
         this.initFileMenu();
@@ -76,7 +76,7 @@ public class MyMenuBar extends JMenuBar {
         undo.setAccelerator(KeyStroke.getKeyStroke('Z', Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
         undo.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                me.grax.jbytemod.ui.lists.MyCodeList cl = jbm.getCodeList();
+                me.grax.jbytemod.ui.lists.InstructionList cl = jbm.getCodeList();
                 if (cl != null) {
                     org.objectweb.asm.tree.MethodNode mn = cl.getCurrentMethod();
                     if (mn != null) {
@@ -97,7 +97,7 @@ public class MyMenuBar extends JMenuBar {
         redo.setAccelerator(KeyStroke.getKeyStroke('Y', Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
         redo.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                me.grax.jbytemod.ui.lists.MyCodeList cl = jbm.getCodeList();
+                me.grax.jbytemod.ui.lists.InstructionList cl = jbm.getCodeList();
                 if (cl != null) {
                     org.objectweb.asm.tree.MethodNode mn = cl.getCurrentMethod();
                     if (mn != null) {
@@ -380,7 +380,7 @@ public class MyMenuBar extends JMenuBar {
             @Override
             public void actionPerformed(final ActionEvent e) {
                 if (jbm.getJarArchive() != null && jbm.getJarArchive().getClasses() != null) {
-                    int count = DeobfusacteUtils.mergeTrapHandler(jbm.getJarArchive().getClasses()) + DeobfusacteUtils.rearrangeGoto(jbm.getJarArchive().getClasses()) + DeobfusacteUtils.foldConstant(jbm.getJarArchive().getClasses()) + DeobfusacteUtils.removeUnconditionalSwitch(jbm.getJarArchive().getClasses());
+                    int count = BytecodeCleanup.mergeTrapHandler(jbm.getJarArchive().getClasses()) + BytecodeCleanup.rearrangeGoto(jbm.getJarArchive().getClasses()) + BytecodeCleanup.foldConstant(jbm.getJarArchive().getClasses()) + BytecodeCleanup.removeUnconditionalSwitch(jbm.getJarArchive().getClasses());
                     JOptionPane.showMessageDialog(null, "Optimized " + count + " places.", Main.INSTANCE.getJByteMod().getLanguageRes().getResource("optimize_peephole"), JOptionPane.INFORMATION_MESSAGE);
                 } else { canNotFindFile(); }
             }
@@ -392,11 +392,11 @@ public class MyMenuBar extends JMenuBar {
             @Override
             public void actionPerformed(final ActionEvent e) {
                 if (jbm.getJarArchive() != null && jbm.getJarArchive().getClasses() != null) {
-                    DeobfusacteUtils.fixSignature(jbm.getJarArchive().getClasses());
-                    DeobfusacteUtils.removeSyntheticBridge(jbm.getJarArchive().getClasses());
-                    DeobfusacteUtils.removeLineNumber(jbm.getJarArchive().getClasses());
-                    DeobfusacteUtils.removeLocalVariable(jbm.getJarArchive().getClasses());
-                    DeobfusacteUtils.removeIllegalVarargs(jbm.getJarArchive().getClasses());
+                    BytecodeCleanup.fixSignature(jbm.getJarArchive().getClasses());
+                    BytecodeCleanup.removeSyntheticBridge(jbm.getJarArchive().getClasses());
+                    BytecodeCleanup.removeLineNumber(jbm.getJarArchive().getClasses());
+                    BytecodeCleanup.removeLocalVariable(jbm.getJarArchive().getClasses());
+                    BytecodeCleanup.removeIllegalVarargs(jbm.getJarArchive().getClasses());
                     JOptionPane.showMessageDialog(null, "Finished showing codes.", Main.INSTANCE.getJByteMod().getLanguageRes().getResource("show_code"), JOptionPane.INFORMATION_MESSAGE);
                 } else { canNotFindFile(); }
             }
@@ -408,7 +408,7 @@ public class MyMenuBar extends JMenuBar {
             @Override
             public void actionPerformed(final ActionEvent e) {
                 if (jbm.getJarArchive() != null && jbm.getJarArchive().getClasses() != null) {
-                    DeobfusacteUtils.fixSignature(jbm.getJarArchive().getClasses());
+                    BytecodeCleanup.fixSignature(jbm.getJarArchive().getClasses());
                     JOptionPane.showMessageDialog(null, Main.INSTANCE.getJByteMod().getLanguageRes().getResource("finish_tip"), Main.INSTANCE.getJByteMod().getLanguageRes().getResource("signaturefix"), JOptionPane.INFORMATION_MESSAGE);
                 } else { canNotFindFile(); }
             }
@@ -420,7 +420,7 @@ public class MyMenuBar extends JMenuBar {
             @Override
             public void actionPerformed(final ActionEvent e) {
                 if (jbm.getJarArchive() != null && jbm.getJarArchive().getClasses() != null) {
-                    DeobfusacteUtils.removeSyntheticBridge(jbm.getJarArchive().getClasses());
+                    BytecodeCleanup.removeSyntheticBridge(jbm.getJarArchive().getClasses());
                     JOptionPane.showMessageDialog(null, Main.INSTANCE.getJByteMod().getLanguageRes().getResource("finish_tip"), "Synthetic Bridge Fixer", JOptionPane.INFORMATION_MESSAGE);
                 } else { canNotFindFile(); }
             }
@@ -432,7 +432,7 @@ public class MyMenuBar extends JMenuBar {
             @Override
             public void actionPerformed(final ActionEvent e) {
                 if (jbm.getJarArchive() != null && jbm.getJarArchive().getClasses() != null) {
-                    DeobfusacteUtils.removeLineNumber(jbm.getJarArchive().getClasses());
+                    BytecodeCleanup.removeLineNumber(jbm.getJarArchive().getClasses());
                     JOptionPane.showMessageDialog(null, Main.INSTANCE.getJByteMod().getLanguageRes().getResource("finish_tip"), Main.INSTANCE.getJByteMod().getLanguageRes().getResource("line_number_remove"), JOptionPane.INFORMATION_MESSAGE);
                 } else { canNotFindFile(); }
             }
@@ -444,7 +444,7 @@ public class MyMenuBar extends JMenuBar {
             @Override
             public void actionPerformed(final ActionEvent e) {
                 if (jbm.getJarArchive() != null && jbm.getJarArchive().getClasses() != null) {
-                    DeobfusacteUtils.removeLocalVariable(jbm.getJarArchive().getClasses());
+                    BytecodeCleanup.removeLocalVariable(jbm.getJarArchive().getClasses());
                     JOptionPane.showMessageDialog(null, Main.INSTANCE.getJByteMod().getLanguageRes().getResource("finish_tip"), Main.INSTANCE.getJByteMod().getLanguageRes().getResource("local_variable_remove"), JOptionPane.INFORMATION_MESSAGE);
                 } else { canNotFindFile(); }
             }
@@ -456,7 +456,7 @@ public class MyMenuBar extends JMenuBar {
             @Override
             public void actionPerformed(final ActionEvent e) {
                 if (jbm.getJarArchive() != null && jbm.getJarArchive().getClasses() != null) {
-                    DeobfusacteUtils.removeIllegalVarargs(jbm.getJarArchive().getClasses());
+                    BytecodeCleanup.removeIllegalVarargs(jbm.getJarArchive().getClasses());
                     JOptionPane.showMessageDialog(null, Main.INSTANCE.getJByteMod().getLanguageRes().getResource("finish_tip"), Main.INSTANCE.getJByteMod().getLanguageRes().getResource("illegal_varargs_remove"), JOptionPane.INFORMATION_MESSAGE);
                 } else { canNotFindFile(); }
             }
@@ -468,7 +468,7 @@ public class MyMenuBar extends JMenuBar {
             @Override
             public void actionPerformed(final ActionEvent e) {
                 if (jbm.getJarArchive() != null && jbm.getJarArchive().getClasses() != null) {
-                    DeobfusacteUtils.removeIllegalInvisibleAnnotations(jbm.getJarArchive().getClasses());
+                    BytecodeCleanup.removeIllegalInvisibleAnnotations(jbm.getJarArchive().getClasses());
                     JOptionPane.showMessageDialog(null, Main.INSTANCE.getJByteMod().getLanguageRes().getResource("finish_tip"), Main.INSTANCE.getJByteMod().getLanguageRes().getResource("illegal_invisible_annotations"), JOptionPane.INFORMATION_MESSAGE);
                 } else { canNotFindFile(); }
             }
@@ -480,7 +480,7 @@ public class MyMenuBar extends JMenuBar {
             @Override
             public void actionPerformed(final ActionEvent e) {
                 if (jbm.getJarArchive() != null && jbm.getJarArchive().getClasses() != null) {
-                    JOptionPane.showMessageDialog(null, "Folded " + DeobfusacteUtils.foldConstant(jbm.getJarArchive().getClasses()) + " constants.", Main.INSTANCE.getJByteMod().getLanguageRes().getResource("fold_constant"), JOptionPane.INFORMATION_MESSAGE);
+                    JOptionPane.showMessageDialog(null, "Folded " + BytecodeCleanup.foldConstant(jbm.getJarArchive().getClasses()) + " constants.", Main.INSTANCE.getJByteMod().getLanguageRes().getResource("fold_constant"), JOptionPane.INFORMATION_MESSAGE);
                 } else { canNotFindFile(); }
             }
         });
@@ -491,7 +491,7 @@ public class MyMenuBar extends JMenuBar {
             @Override
             public void actionPerformed(final ActionEvent e) {
                 if (jbm.getJarArchive() != null && jbm.getJarArchive().getClasses() != null) {
-                    JOptionPane.showMessageDialog(null, "Rearranged " + DeobfusacteUtils.rearrangeGoto(jbm.getJarArchive().getClasses()) + " goto blocks.", Main.INSTANCE.getJByteMod().getLanguageRes().getResource("rearrange_goto"), JOptionPane.INFORMATION_MESSAGE);
+                    JOptionPane.showMessageDialog(null, "Rearranged " + BytecodeCleanup.rearrangeGoto(jbm.getJarArchive().getClasses()) + " goto blocks.", Main.INSTANCE.getJByteMod().getLanguageRes().getResource("rearrange_goto"), JOptionPane.INFORMATION_MESSAGE);
                 } else { canNotFindFile(); }
             }
         });
@@ -502,7 +502,7 @@ public class MyMenuBar extends JMenuBar {
             @Override
             public void actionPerformed(final ActionEvent e) {
                 if (jbm.getJarArchive() != null && jbm.getJarArchive().getClasses() != null) {
-                    JOptionPane.showMessageDialog(null, "Removed " + DeobfusacteUtils.mergeTrapHandler(jbm.getJarArchive().getClasses()) + " duplicate handlers.", Main.INSTANCE.getJByteMod().getLanguageRes().getResource("merge_trap_handler"), JOptionPane.INFORMATION_MESSAGE);
+                    JOptionPane.showMessageDialog(null, "Removed " + BytecodeCleanup.mergeTrapHandler(jbm.getJarArchive().getClasses()) + " duplicate handlers.", Main.INSTANCE.getJByteMod().getLanguageRes().getResource("merge_trap_handler"), JOptionPane.INFORMATION_MESSAGE);
                 } else { canNotFindFile(); }
             }
         });
@@ -513,7 +513,7 @@ public class MyMenuBar extends JMenuBar {
             @Override
             public void actionPerformed(final ActionEvent e) {
                 if (jbm.getJarArchive() != null && jbm.getJarArchive().getClasses() != null) {
-                    JOptionPane.showMessageDialog(null, "Removed " + DeobfusacteUtils.removeUnconditionalSwitch(jbm.getJarArchive().getClasses()) + " unconditional switch(es).", Main.INSTANCE.getJByteMod().getLanguageRes().getResource("remove_unconditional_switch"), JOptionPane.INFORMATION_MESSAGE);
+                    JOptionPane.showMessageDialog(null, "Removed " + BytecodeCleanup.removeUnconditionalSwitch(jbm.getJarArchive().getClasses()) + " unconditional switch(es).", Main.INSTANCE.getJByteMod().getLanguageRes().getResource("remove_unconditional_switch"), JOptionPane.INFORMATION_MESSAGE);
                 } else { canNotFindFile(); }
             }
         });
@@ -577,7 +577,7 @@ public class MyMenuBar extends JMenuBar {
                 try {
                     JFrame jf = new JFrame();
                     jf.setBounds(100, 100, 700, 800);
-                    jf.add(new JScrollPane(new JTextArea(IOUtils.toString(MyMenuBar.class.getResourceAsStream("/resources/LICENSES")))));
+                    jf.add(new JScrollPane(new JTextArea(IOUtils.toString(MainMenuBar.class.getResourceAsStream("/resources/LICENSES")))));
                     jf.setTitle(Main.INSTANCE.getJByteMod().getLanguageRes().getResource("licenses"));
                     jf.setVisible(true);
                 } catch (Exception ex) {
@@ -752,7 +752,7 @@ public class MyMenuBar extends JMenuBar {
                     break;
                 case INT:
                     jm = new JMenu(lr.getResource(op.getName()));
-                    JFormattedTextField jnf = ClassDialogue.createNumberField(Integer.class, 0, Integer.MAX_VALUE);
+                    JFormattedTextField jnf = ClassEditorDialog.createNumberField(Integer.class, 0, Integer.MAX_VALUE);
                     jnf.setValue(op.getInteger());
                     jnf.setPreferredSize(new Dimension(Math.max((int) jnf.getPreferredSize().getWidth(), 64), (int) jnf.getPreferredSize().getHeight()));
                     jm.add(jnf);

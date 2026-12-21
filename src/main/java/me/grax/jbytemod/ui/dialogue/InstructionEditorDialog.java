@@ -24,7 +24,7 @@ import java.text.NumberFormat;
 import java.util.List;
 import java.util.*;
 
-public class InsnEditDialogue extends ClassDialogue {
+public class InstructionEditorDialog extends ClassEditorDialog {
 
     private static final HashMap<String, String[]> opc = new LinkedHashMap<>();
     private static final String[] handles;
@@ -72,7 +72,7 @@ public class InsnEditDialogue extends ClassDialogue {
     private JTextField ownerField;
     private JTextField nameField;
 
-    public InsnEditDialogue(MethodNode mn, Object object) {
+    public InstructionEditorDialog(MethodNode mn, Object object) {
         super(object);
         this.mn = mn;
     }
@@ -92,7 +92,7 @@ public class InsnEditDialogue extends ClassDialogue {
                 Class<?> node = Class.forName("org.objectweb.asm.tree" + "." + clazz.getSelectedItem().toString());
                 AbstractInsnNode newnode = (AbstractInsnNode) node.getConstructor().newInstance();
                 //we need no edit for LabelNode
-                if (!hasSettings(newnode) || new InsnEditDialogue(mn, newnode).open()) {
+                if (!hasSettings(newnode) || new InstructionEditorDialog(mn, newnode).open()) {
                     Main.INSTANCE.getJByteMod().getCodeList().snapshotCurrentMethod();
                     if (ain != null) {
                         if (after) {
@@ -157,7 +157,7 @@ public class InsnEditDialogue extends ClassDialogue {
             }
             handleButton.addActionListener(e -> {
                 try {
-                    InsnEditDialogue dialogue = new InsnEditDialogue(mn, handle);
+                    InstructionEditorDialog dialogue = new InstructionEditorDialog(mn, handle);
                     if (dialogue.open()) {
                         handle = (Handle) dialogue.getObject();
                     }
@@ -536,7 +536,7 @@ public class InsnEditDialogue extends ClassDialogue {
     }
 
     @Override
-    protected ClassDialogue init(Object value) {
-        return new InsnEditDialogue(mn, value);
+    protected ClassEditorDialog init(Object value) {
+        return new InstructionEditorDialog(mn, value);
     }
 }

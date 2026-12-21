@@ -1,7 +1,7 @@
 package me.grax.jbytemod.ui.ifs;
 
 import me.grax.jbytemod.ui.NoBorderSP;
-import de.xbrowniecodez.jbytemod.ui.lists.TCBList;
+import de.xbrowniecodez.jbytemod.ui.lists.TryCatchBlockList;
 
 import java.awt.*;
 
@@ -11,7 +11,7 @@ public class TCBFrame extends MyInternalFrame {
      */
     private static Rectangle bounds = new Rectangle(340, 10, 1280 / 4, 720 / 4);
 
-    public TCBFrame(TCBList tcb) {
+    public TCBFrame(TryCatchBlockList tcb) {
         super("Try Catch Blocks");
         this.add(new NoBorderSP(tcb));
         this.setBounds(bounds);

@@ -4,7 +4,7 @@ import de.xbrowniecodez.jbytemod.Main;
 import me.grax.jbytemod.ui.JAccessHelper;
 import me.grax.jbytemod.ui.JAnnotationEditor;
 import me.grax.jbytemod.ui.JListEditor;
-import me.grax.jbytemod.ui.dialogue.ClassDialogue;
+import me.grax.jbytemod.ui.dialogue.ClassEditorDialog;
 import me.grax.jbytemod.utils.gui.SwingUtils;
 import org.objectweb.asm.tree.ClassNode;
 
@@ -42,7 +42,7 @@ public class CNSettings extends MyInternalFrame {
         JTextField sd = new JTextField(cn.sourceDebug);
         input.add(sd);
         labels.add(new JLabel("Class Access:"));
-        JFormattedTextField access = ClassDialogue.createNumberField(Integer.class, 0, Short.MAX_VALUE);
+        JFormattedTextField access = ClassEditorDialog.createNumberField(Integer.class, 0, Short.MAX_VALUE);
         access.setValue(cn.access);
         input.add(SwingUtils.withButton(access, "...", e -> {
             JAccessHelper jah = new JAccessHelper(cn, "access", access);
@@ -50,7 +50,7 @@ public class CNSettings extends MyInternalFrame {
 
         }));
         labels.add(new JLabel("Class Version:"));
-        JFormattedTextField version = ClassDialogue.createNumberField(Integer.class, 0, Short.MAX_VALUE);
+        JFormattedTextField version = ClassEditorDialog.createNumberField(Integer.class, 0, Short.MAX_VALUE);
         version.setValue(cn.version);
         input.add(SwingUtils.withButton(version, "?", e -> {
             JOptionPane.showMessageDialog(this,

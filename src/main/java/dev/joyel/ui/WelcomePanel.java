@@ -3,7 +3,7 @@ package dev.joyel.ui;
 import de.xbrowniecodez.jbytemod.JByteMod;
 import de.xbrowniecodez.jbytemod.RecentFiles;
 import de.xbrowniecodez.jbytemod.ui.FileDropSupport;
-import me.grax.jbytemod.ui.MyMenuBar;
+import me.grax.jbytemod.ui.MainMenuBar;
 import me.grax.jbytemod.utils.gui.Icons;
 
 import javax.imageio.ImageIO;
@@ -299,13 +299,13 @@ public final class WelcomePanel extends JPanel {
     }
 
     private void openFile() {
-        if (jbm.getJMenuBar() instanceof MyMenuBar menuBar) {
+        if (jbm.getJMenuBar() instanceof MainMenuBar menuBar) {
             menuBar.openLoadDialogue();
         }
     }
 
     private void attachToProcess() {
-        if (jbm.getJMenuBar() instanceof MyMenuBar menuBar) {
+        if (jbm.getJMenuBar() instanceof MainMenuBar menuBar) {
             menuBar.openProcessSelection();
         }
     }

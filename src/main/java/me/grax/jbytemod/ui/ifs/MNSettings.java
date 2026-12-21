@@ -3,7 +3,7 @@ package me.grax.jbytemod.ui.ifs;
 import de.xbrowniecodez.jbytemod.Main;
 import me.grax.jbytemod.ui.JAccessHelper;
 import me.grax.jbytemod.ui.JAnnotationEditor;
-import me.grax.jbytemod.ui.dialogue.ClassDialogue;
+import me.grax.jbytemod.ui.dialogue.ClassEditorDialog;
 import me.grax.jbytemod.utils.gui.SwingUtils;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -39,7 +39,7 @@ public class MNSettings extends MyInternalFrame {
         JTextField desc = new JTextField(mn.desc);
         input.add(desc);
         labels.add(new JLabel("Method Access:"));
-        JFormattedTextField access = ClassDialogue.createNumberField(Integer.class, 0, Short.MAX_VALUE);
+        JFormattedTextField access = ClassEditorDialog.createNumberField(Integer.class, 0, Short.MAX_VALUE);
         access.setValue(mn.access);
         input.add(SwingUtils.withButton(access, "...", e -> {
             JAccessHelper jah = new JAccessHelper(mn, "access", access);
@@ -49,11 +49,11 @@ public class MNSettings extends MyInternalFrame {
         JTextField signature = new JTextField(mn.signature);
         input.add(signature);
         labels.add(new JLabel("Method MaxLocals:"));
-        JFormattedTextField maxL = ClassDialogue.createNumberField(Integer.class, 0, Short.MAX_VALUE);
+        JFormattedTextField maxL = ClassEditorDialog.createNumberField(Integer.class, 0, Short.MAX_VALUE);
         maxL.setValue(mn.maxLocals);
         input.add(maxL);
         labels.add(new JLabel("Method MaxStack:"));
-        JFormattedTextField maxS = ClassDialogue.createNumberField(Integer.class, 0, Short.MAX_VALUE);
+        JFormattedTextField maxS = ClassEditorDialog.createNumberField(Integer.class, 0, Short.MAX_VALUE);
         maxS.setValue(mn.maxStack);
         input.add(maxS);
         labels.add(new JLabel("Annotations:"));
