@@ -6,7 +6,7 @@ import me.grax.jbytemod.ui.lists.entries.SearchEntry;
 import me.grax.jbytemod.utils.list.LazyListModel;
 import me.grax.jbytemod.utils.task.search.LdcTask;
 import me.grax.jbytemod.utils.task.search.ReferenceTask;
-import me.grax.jbytemod.utils.task.search.SFTask;
+import me.grax.jbytemod.utils.task.search.SourceFileSearchTask;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
 
@@ -93,6 +93,6 @@ public class SearchList extends JList<SearchEntry> {
     }
 
     public void searchForSF(String sf) {
-        new SFTask(this, jByteMod, sf).execute();
+        new SourceFileSearchTask(this, jByteMod, sf).execute();
     }
 }
