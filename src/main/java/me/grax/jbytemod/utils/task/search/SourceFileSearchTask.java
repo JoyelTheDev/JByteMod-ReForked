@@ -14,14 +14,14 @@ import javax.swing.*;
 import java.util.Collection;
 import java.util.List;
 
-public class SFTask extends SwingWorker<Void, Integer> {
+public class SourceFileSearchTask extends SwingWorker<Void, Integer> {
 
     private PageEndPanel jpb;
     private JByteMod jbm;
     private String sf;
     private SearchList sl;
 
-    public SFTask(SearchList sl, JByteMod jbm, String sf) {
+    public SourceFileSearchTask(SearchList sl, JByteMod jbm, String sf) {
         this.sl = sl;
         this.jbm = jbm;
         this.jpb = jbm.getPageEndPanel();
