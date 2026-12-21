@@ -11,7 +11,6 @@ import dev.joyel.mapping.gen.AlphabetNameGenerator;
 import dev.joyel.mapping.gen.IncrementingNameGenerator;
 import dev.joyel.mapping.gen.MappingGeneratorService;
 import dev.joyel.mapping.gen.NameGenerator;
-import me.grax.jbytemod.ui.tree.SortedTreeNode;
 import org.objectweb.asm.tree.ClassNode;
 
 import javax.swing.*;
@@ -334,45 +333,34 @@ public final class MappingDialog extends JDialog {
             return;
         }
 
-        Map<String, ClassNode> remapped = MappingApplier.apply(jbm.getJarArchive().getClasses(), mappings);
+        Map<String, ClassNode> remapped;
+        try {
+            var archive = jbm.getJarArchive();
+            remapped = MappingApplier.apply(archive.getClasses(), mappings);
+            if (archive.getOutput() != null) {
+                for (String path : archive.getOutput().keySet()) {
+                    if (path.endsWith(".class") && path.startsWith("META-INF/versions/"))
+                        throw new IllegalArgumentException("Versioned classes require coordinated remapping.");
+                    if (path.endsWith(".class") && remapped.containsKey(path.substring(0, path.length() - 6)))
+                        throw new IllegalArgumentException("Resource collision: " + path);
+                }
+            }
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Mappings cancelled", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
         jbm.getJarArchive().getClasses().clear();
         jbm.getJarArchive().getClasses().putAll(remapped);
 
         aggregateManager.push(mappings);
 
-        refreshClassTree();
+        jbm.refreshTree();
+        jbm.buildIndexes();
         status(description + " applied. " + mappings.totalSize() + " entries: "
                 + mappings.getClassMappings().size() + " classes, "
                 + mappings.getFieldMappings().size() + " fields, "
                 + mappings.getMethodMappings().size() + " methods.");
         refreshStats();
-    }
-
-    private void refreshClassTree() {
-        if (jbm.getJarTree() == null) return;
-        try {
-            javax.swing.tree.DefaultTreeModel model =
-                    (javax.swing.tree.DefaultTreeModel) jbm.getJarTree().getModel();
-            SortedTreeNode root = new SortedTreeNode("Jar");
-            for (String className : jbm.getJarArchive().getClasses().keySet()) {
-                String[] parts = className.split("/");
-                SortedTreeNode current = root;
-                for (int i = 0; i < parts.length - 1; i++) {
-                    SortedTreeNode found = null;
-                    for (int j = 0; j < current.getChildCount(); j++) {
-                        SortedTreeNode child = (SortedTreeNode) current.getChildAt(j);
-                        if (parts[i].equals(child.getUserObject())) { found = child; break; }
-                    }
-                    if (found == null) { found = new SortedTreeNode(parts[i]); current.add(found); }
-                    current = found;
-                }
-                current.add(new SortedTreeNode(parts[parts.length - 1]));
-            }
-            model.setRoot(root);
-            model.reload();
-        } catch (Exception ex) {
-            status("Tree refresh error: " + ex.getMessage());
-        }
     }
 
     private void refreshStats() {

@@ -1,174 +1,118 @@
 package de.xbrowniecodez.jbytemod.diff;
 
 import java.io.*;
+import java.nio.file.*;
 import java.util.*;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.tree.ClassNode;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 
-public class BytecodePatch implements Serializable {
+public final class BytecodePatch {
+    private static final int MAGIC = 0x4a425032;
+    private static final int MAX_CHANGES = 100_000;
+    private static final int MAX_BYTES = 256 * 1024 * 1024;
+    record Change(String name, String before, byte[] after) {}
+    private final List<Change> changes = new ArrayList<>();
+    private final String name;
+    private final String target;
+    private String description = "";
 
-    private static final long serialVersionUID = 1L;
-
-    private final String patchName;
-    private final String targetJar;
-    private final long createdAt;
-    private final List<ClassPatch> classPatches = new ArrayList<>();
-    private String description;
-
-    public BytecodePatch(String patchName, String targetJar) {
-        this.patchName = patchName;
-        this.targetJar = targetJar;
-        this.createdAt = System.currentTimeMillis();
+    public BytecodePatch(String name, String target) {
+        this.name = name;
+        this.target = Objects.toString(target, "");
     }
 
-    public void addClassPatch(ClassPatch cp) {
-        classPatches.add(cp);
-    }
-
-    public List<ClassPatch> getClassPatches() {
-        return Collections.unmodifiableList(classPatches);
-    }
-
-    public String getPatchName() { return patchName; }
-    public String getTargetJar() { return targetJar; }
-    public long getCreatedAt() { return createdAt; }
+    public String getPatchName() { return name; }
+    public String getTargetJar() { return target; }
     public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
+    public void setDescription(String text) { description = Objects.toString(text, ""); }
+    List<Change> changes() { return Collections.unmodifiableList(changes); }
+    void add(Change change) { changes.add(change); }
 
-    public static class ClassPatch implements Serializable {
-        private static final long serialVersionUID = 1L;
-
-        private final String className;
-        private Integer accessChange;
-        private final List<MethodPatch> methodPatches = new ArrayList<>();
-        private final List<String[]> fieldsAdded = new ArrayList<>();
-        private final List<String[]> fieldsRemoved = new ArrayList<>();
-
-        public ClassPatch(String className) {
-            this.className = className;
-        }
-
-        public void setAccessChange(int oldAccess, int newAccess) {
-            this.accessChange = newAccess;
-        }
-
-        public void addMethodPatch(MethodPatch mp) {
-            methodPatches.add(mp);
-        }
-
-        public void addFieldAdded(String name, String desc, int access) {
-            fieldsAdded.add(new String[]{name, desc, String.valueOf(access)});
-        }
-
-        public void addFieldRemoved(String name, String desc) {
-            fieldsRemoved.add(new String[]{name, desc});
-        }
-
-        public String getClassName() { return className; }
-        public Integer getAccessChange() { return accessChange; }
-        public List<MethodPatch> getMethodPatches() { return Collections.unmodifiableList(methodPatches); }
-        public List<String[]> getFieldsAdded() { return Collections.unmodifiableList(fieldsAdded); }
-        public List<String[]> getFieldsRemoved() { return Collections.unmodifiableList(fieldsRemoved); }
+    static byte[] encode(ClassNode node) {
+        if (node == null) return null;
+        ClassWriter writer = new ClassWriter(0);
+        node.accept(writer);
+        return writer.toByteArray();
     }
 
-    public static class MethodPatch implements Serializable {
-        private static final long serialVersionUID = 1L;
-
-        public enum MethodPatchType { ADD_METHOD, REMOVE_METHOD, PATCH_INSTRUCTIONS }
-
-        private final String methodName;
-        private final String methodDesc;
-        private final MethodPatchType type;
-        private byte[] fullMethodBytes;
-        private final List<InsnPatch> insnPatches = new ArrayList<>();
-
-        public MethodPatch(String methodName, String methodDesc, MethodPatchType type) {
-            this.methodName = methodName;
-            this.methodDesc = methodDesc;
-            this.type = type;
+    static String fingerprint(byte[] bytes) {
+        if (bytes == null) return "";
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
         }
-
-        public void setFullMethodBytes(byte[] bytes) {
-            this.fullMethodBytes = bytes;
-        }
-
-        public void addInsnPatch(InsnPatch ip) {
-            insnPatches.add(ip);
-        }
-
-        public String getMethodName() { return methodName; }
-        public String getMethodDesc() { return methodDesc; }
-        public MethodPatchType getType() { return type; }
-        public byte[] getFullMethodBytes() { return fullMethodBytes; }
-        public List<InsnPatch> getInsnPatches() { return Collections.unmodifiableList(insnPatches); }
-    }
-
-    public static class InsnPatch implements Serializable {
-        private static final long serialVersionUID = 1L;
-
-        public enum PatchOp { INSERT, DELETE, REPLACE }
-
-        private final PatchOp op;
-        private final int index;
-        private final String serializedInsn;
-
-        public InsnPatch(PatchOp op, int index, String serializedInsn) {
-            this.op = op;
-            this.index = index;
-            this.serializedInsn = serializedInsn;
-        }
-
-        public PatchOp getOp() { return op; }
-        public int getIndex() { return index; }
-        public String getSerializedInsn() { return serializedInsn; }
     }
 
     public void save(File file) throws IOException {
-        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(file))) {
-            oos.writeObject(this);
+        if (changes.size() > MAX_CHANGES) throw new IOException("Too many class changes");
+        Path targetPath = file.toPath().toAbsolutePath();
+        Path temp = Files.createTempFile(targetPath.getParent(), ".jbpatch-", ".tmp");
+        try {
+            write(temp.toFile());
+            try {
+                Files.move(temp, targetPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(temp, targetPath, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temp);
         }
     }
 
-    public static BytecodePatch load(File file) throws IOException, ClassNotFoundException {
-        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(file))) {
-            return (BytecodePatch) ois.readObject();
+    private void write(File file) throws IOException {
+        try (var out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(file)))) {
+            out.writeInt(MAGIC);
+            out.writeUTF(name);
+            out.writeUTF(target);
+            out.writeUTF(description);
+            out.writeInt(changes.size());
+            for (Change c : changes) {
+                out.writeUTF(c.name());
+                out.writeUTF(c.before());
+                out.writeInt(c.after() == null ? 0 : c.after().length);
+                if (c.after() != null) out.write(c.after());
+                if (out.size() > MAX_BYTES) throw new IOException("Patch exceeds 256 MiB");
+            }
+        }
+    }
+
+    public static BytecodePatch load(File file) throws IOException {
+        if (file.length() > MAX_BYTES) throw new IOException("Patch exceeds 256 MiB");
+        try (var in = new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
+            if (in.readInt() != MAGIC)
+                throw new IOException("Unsupported patch. Regenerate legacy patches from both original archives.");
+            var patch = new BytecodePatch(in.readUTF(), in.readUTF());
+            patch.setDescription(in.readUTF());
+            int count = in.readInt();
+            if (count < 0 || count > MAX_CHANGES) throw new IOException("Invalid class count");
+            Set<String> names = new HashSet<>();
+            for (int i = 0; i < count; i++) {
+                String name = in.readUTF();
+                String before = in.readUTF();
+                int size = in.readInt();
+                if (name.isEmpty() || !names.add(name) || size < 0 || size > MAX_BYTES
+                        || (before.isEmpty() && size == 0) || (!before.isEmpty() && !before.matches("[0-9a-f]{64}")))
+                    throw new IOException("Invalid change for " + name);
+                byte[] after = size == 0 ? null : in.readNBytes(size);
+                if (after != null && after.length != size) throw new EOFException("Truncated patch");
+                patch.add(new Change(name, before, after));
+            }
+            if (in.read() != -1) throw new IOException("Trailing patch data");
+            return patch;
         }
     }
 
     public String toTextFormat() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("PATCH ").append(patchName).append("\n");
-        sb.append("TARGET ").append(targetJar).append("\n");
-        sb.append("CREATED ").append(new Date(createdAt)).append("\n");
-        if (description != null && !description.isEmpty()) {
-            sb.append("DESC ").append(description).append("\n");
-        }
-        sb.append("\n");
-        for (ClassPatch cp : classPatches) {
-            sb.append("CLASS ").append(cp.getClassName()).append("\n");
-            if (cp.getAccessChange() != null) {
-                sb.append("  ACCESS ").append(cp.getAccessChange()).append("\n");
-            }
-            for (String[] fa : cp.getFieldsAdded()) {
-                sb.append("  FIELD_ADD ").append(fa[0]).append(" ").append(fa[1]).append("\n");
-            }
-            for (String[] fr : cp.getFieldsRemoved()) {
-                sb.append("  FIELD_REMOVE ").append(fr[0]).append(" ").append(fr[1]).append("\n");
-            }
-            for (MethodPatch mp : cp.getMethodPatches()) {
-                sb.append("  METHOD ").append(mp.getMethodName()).append(" ").append(mp.getMethodDesc())
-                        .append(" ").append(mp.getType()).append("\n");
-                for (InsnPatch ip : mp.getInsnPatches()) {
-                    sb.append("    ").append(ip.getOp()).append(" @").append(ip.getIndex())
-                            .append(" ").append(ip.getSerializedInsn()).append("\n");
-                }
-            }
-            sb.append("\n");
-        }
-        return sb.toString();
+        StringBuilder text = new StringBuilder(name).append(" (").append(target).append(")\n")
+                .append(description).append('\n');
+        for (Change c : changes)
+            text.append(c.after() == null ? "Remove " : c.before().isEmpty() ? "Add " : "Replace ")
+                    .append(c.name()).append('\n');
+        return text.toString();
     }
 
-    public void saveAsText(File file) throws IOException {
-        try (PrintWriter pw = new PrintWriter(new FileWriter(file))) {
-            pw.print(toTextFormat());
-        }
-    }
+    public void saveAsText(File file) throws IOException { Files.writeString(file.toPath(), toTextFormat()); }
 }

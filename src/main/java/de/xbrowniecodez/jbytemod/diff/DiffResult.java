@@ -6,6 +6,8 @@ import java.util.Collections;
 import java.util.List;
 
 public class DiffResult implements Serializable {
+    record Fingerprints(String before, String after) implements Serializable {}
+    final java.util.Map<String, Fingerprints> changes = new java.util.LinkedHashMap<>();
 
     private final List<BytecodeDiff> diffs = new ArrayList<>();
     private String originalJar;

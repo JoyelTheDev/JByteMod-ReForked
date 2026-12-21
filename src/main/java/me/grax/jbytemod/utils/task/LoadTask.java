@@ -9,6 +9,7 @@ import de.xbrowniecodez.jbytemod.utils.BytecodeUtils;
 import de.xbrowniecodez.jbytemod.utils.ClassUtils;
 import de.xbrowniecodez.jbytemod.JByteMod;
 import me.grax.jbytemod.JarArchive;
+import me.grax.jbytemod.ArchiveEntries;
 import me.grax.jbytemod.ui.PageEndPanel;
 import me.grax.jbytemod.utils.ErrorDisplay;
 import me.grax.jbytemod.utils.FileUtils;
@@ -36,7 +37,7 @@ public class LoadTask extends SwingWorker<Void, Integer> {
     private static final int BAD_CLASS_THRESHOLD = 80;
     private static final double HIGH_MEMORY_RATIO = 0.75;
 
-    private ZipFile input;
+
     private PageEndPanel jpb;
     private JByteMod jbm;
     private File file;
@@ -55,33 +56,26 @@ public class LoadTask extends SwingWorker<Void, Integer> {
 
     public LoadTask(JByteMod jbm, File input, JarArchive ja, Listener listener) {
         this.listener = listener;
-        try {
-            this.othersFile = 0;
-            this.startTime = System.currentTimeMillis();
-            this.jarSize = countFiles(this.input = new ZipFile(input, "UTF-8"));
-             Main.INSTANCE.getLogger().log(jarSize + " files to load!");
-            this.jbm = jbm;
-            this.jpb = jbm.getPageEndPanel();
-            this.ja = ja;
-            this.file = input;
-            // clean old cache
-            // ja.setClasses(null);
-            this.maxMem = Runtime.getRuntime().maxMemory();
-            this.memoryWarning = Main.INSTANCE.getJByteMod().getOptions().get("memory_warning").getBoolean();
-        } catch (IOException e) {
-            if (listener != null) {
-                listener.onFailed(e);
-            } else {
-                new ErrorDisplay(e);
-            }
-        }
+        this.startTime = System.currentTimeMillis();
+        this.jbm = jbm;
+        this.jpb = jbm.getPageEndPanel();
+        this.ja = ja;
+        this.file = input;
+        this.maxMem = Runtime.getRuntime().maxMemory();
+        this.memoryWarning = jbm.getOptions().get("memory_warning").getBoolean();
     }
 
     @Override
     protected Void doInBackground() throws Exception {
         if (jpb != null) jpb.setTask("Loading");
         publish(0);
-        this.loadFiles(input);
+        ZipFile input = new ZipFile(file, "UTF-8");
+        try {
+            jarSize = countFiles(input);
+            loadFiles(input);
+        } finally {
+            input.close();
+        }
         publish(100);
         return null;
     }
@@ -100,7 +94,7 @@ public class LoadTask extends SwingWorker<Void, Integer> {
      * loads both classes and other files at the same time
      */
     public void loadFiles(ZipFile jar) throws IOException {
-        long mem = Runtime.getRuntime().totalMemory();
+        long mem = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory());
         if (mem / (double) maxMem > HIGH_MEMORY_RATIO) {
              Main.INSTANCE.getLogger().warn("Memory usage is high: " + Math.round((mem / (double) maxMem * 100d)) + "%");
         }
@@ -108,13 +102,15 @@ public class LoadTask extends SwingWorker<Void, Integer> {
         Map<String, byte[]> otherFiles = new HashMap<String, byte[]>();
 
         final Enumeration<ZipEntry> entries = jar.getEntries();
+        Set<String> seen = new HashSet<>();
         while (entries.hasMoreElements()) {
-            if(file.getName().endsWith(".jar"))
-                readJar(jar, entries.nextElement(), classes, otherFiles);
-            else
-                readApk(jar, entries.nextElement(), classes, otherFiles);
+            if (isCancelled()) return;
+            ZipEntry entry = entries.nextElement();
+            if (!seen.add(entry.getName())) throw new IOException("Duplicate archive entry: " + entry.getName());
+            if (ja.isApkSource()) readApk(jar, entry, classes, otherFiles);
+            else readJar(jar, entry, classes, otherFiles);
         }
-        jar.close();
+        if (isCancelled()) return;
         ja.setClasses(classes);
         ja.setOutput(otherFiles);
 
@@ -144,7 +140,8 @@ public class LoadTask extends SwingWorker<Void, Integer> {
                     Dex2ASMVisitorFactory dex2ASMVisitorFactory = new Dex2ASMVisitorFactory(classNode);
                     dex2ASM.convertClass(dexClassNode, dex2ASMVisitorFactory);
 
-                    classes.put(classNode.name, classNode);
+                    if (classes.putIfAbsent(classNode.name, classNode) != null)
+                        throw new IllegalArgumentException("Duplicate DEX class: " + classNode.name);
 
                     updateProgress(dexFileNode.clzs.size());
                 });
@@ -157,7 +154,7 @@ public class LoadTask extends SwingWorker<Void, Integer> {
 
             handleMemoryWarning(startTime, bytes);
         } catch (Exception e) {
-            Main.INSTANCE.getLogger().err("Failed loading " + name + ": " + e);
+            throw new IllegalStateException("Failed loading " + name, e);
         }
     }
 
@@ -186,12 +183,12 @@ public class LoadTask extends SwingWorker<Void, Integer> {
 
             handleMemoryWarning(startTime, bytes);
         } catch (Exception e) {
-            Main.INSTANCE.getLogger().err("Failed loading " + name + ": " + e);
+            throw new IllegalStateException("Failed loading " + name, e);
         }
     }
 
     private void processClassFile(String name, byte[] bytes, Map<String, ClassNode> classes, Map<String, byte[]> otherFiles) {
-        if (!ClassUtils.isClassFileFormat(bytes)) {
+        if (name.startsWith("META-INF/versions/") || !ClassUtils.isClassFileFormat(bytes)) {
             keepRaw(name, bytes, otherFiles);
             return;
         }
@@ -199,7 +196,7 @@ public class LoadTask extends SwingWorker<Void, Integer> {
             final ClassNode cn = BytecodeUtils.getClassNodeFromBytes(bytes);
             int rate = Main.INSTANCE.getJByteMod().getOptions().get("bad_class_check").getBoolean() ? FileUtils.isBadClass(cn) : 0;
 
-            if (rate <= BAD_CLASS_THRESHOLD) {
+            if (rate <= BAD_CLASS_THRESHOLD && ArchiveEntries.isBaseClass(name, cn.name)) {
                 synchronized (classes) {
                     classes.put(cn.name, cn);
                 }
@@ -234,7 +231,7 @@ public class LoadTask extends SwingWorker<Void, Integer> {
     private void handleMemoryWarning(long startTime, byte[] bytes) {
         if (memoryWarning) {
             long timeDiff = System.currentTimeMillis() - startTime;
-            double memoryUsage = Runtime.getRuntime().totalMemory() / (double) maxMem;
+            double memoryUsage = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (double) maxMem;
 
             if (timeDiff > 60 * 3 * 1000 && memoryUsage > 0.95) {
                  Main.INSTANCE.getLogger().logNotification(Main.INSTANCE.getJByteMod().getLanguageRes().getResource("memory_full"));

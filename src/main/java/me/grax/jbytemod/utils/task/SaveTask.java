@@ -3,6 +3,7 @@ package me.grax.jbytemod.utils.task;
 import de.xbrowniecodez.jbytemod.Main;
 import de.xbrowniecodez.jbytemod.JByteMod;
 import me.grax.jbytemod.JarArchive;
+import me.grax.jbytemod.ArchiveEntries;
 import me.grax.jbytemod.ui.PageEndPanel;
 import org.apache.tools.zip.ZipEntry;
 import org.apache.tools.zip.ZipOutputStream;
@@ -41,8 +42,9 @@ public class SaveTask extends SwingWorker<Void, Integer> {
         synchronized (this.file) {
             if (jpb != null) jpb.setTask("Saving");
             try {
-                Map<String, ClassNode> classes = this.file.getClasses();
-                Map<String, byte[]> outputBytes = this.file.getOutput();
+                ArchiveEntries.checkTarget(output.getName(), file.isApkSource());
+                Map<String, ClassNode> classes = new LinkedHashMap<>(file.getClasses());
+
                 int flags = Main.INSTANCE.getJByteMod().getOptions().get("compute_maxs").getBoolean() ? 1 : 0;
                 Main.INSTANCE.getLogger().log("Writing..");
                 if (this.file.isSingleEntry()) {
@@ -57,7 +59,9 @@ public class SaveTask extends SwingWorker<Void, Integer> {
                 double i = 0;
                 for (Map.Entry<String, ClassNode> entry : classes.entrySet()) {
                     try {
-                        compiled.put(entry.getKey() + ".class", writeClass(entry.getValue(), flags));
+                        String path = entry.getValue().name + ".class";
+                        if (compiled.putIfAbsent(path, writeClass(entry.getValue(), flags)) != null)
+                            throw new IOException("Duplicate class: " + path);
                     } catch (Exception | StackOverflowError ex) {
                         failed.add(entry.getKey());
                         Main.INSTANCE.getLogger().err("Failed to save " + entry.getKey() + ": " + ex);
@@ -70,7 +74,7 @@ public class SaveTask extends SwingWorker<Void, Integer> {
                     return null;
                 }
 
-                outputBytes.putAll(compiled);
+                Map<String, byte[]> outputBytes = ArchiveEntries.export(file.getOutput(), compiled);
                 publish(50);
                 Main.INSTANCE.getLogger().log("Saving..");
                 saveAsJarNew(outputBytes, output.toPath());
@@ -91,6 +95,7 @@ public class SaveTask extends SwingWorker<Void, Integer> {
     }
 
     private void saveSingleClass(Map<String, ClassNode> classes, int flags) throws IOException {
+        if (classes.size() != 1) throw new IOException("Single-class export requires exactly one class");
         ClassNode node = classes.values().iterator().next();
         byte[] bytes = writeClass(node, flags);
         publish(50);
@@ -133,7 +138,7 @@ public class SaveTask extends SwingWorker<Void, Integer> {
                 for (Map.Entry<String, byte[]> entry : orderEntries(outBytes).entrySet()) {
                     String name = entry.getKey();
                     out.putNextEntry(new ZipEntry(name));
-                    if (!name.endsWith("/") && !name.endsWith("\\")) {
+                    if (entry.getValue().length > 0) {
                         out.write(entry.getValue());
                     }
                     out.closeEntry();

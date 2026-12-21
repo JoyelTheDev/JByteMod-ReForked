@@ -18,6 +18,7 @@ public class JarArchive {
     protected Map<String, byte[]> output;
     protected byte[] jarManifest;
     private boolean singleEntry;
+    private boolean apkSource;
 
     public JarArchive(ClassNode cn) {
         this.singleEntry = true;
@@ -31,6 +32,7 @@ public class JarArchive {
 
     public JarArchive(JByteMod jbm, File input, LoadTask.Listener listener) {
         try {
+            apkSource = input.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".apk");
             new LoadTask(jbm, input, this, listener).execute();
         } catch (Throwable t) {
             if (listener != null) {

@@ -1,7 +1,6 @@
 package de.xbrowniecodez.jbytemod.diff;
 
 import de.xbrowniecodez.jbytemod.JByteMod;
-import de.xbrowniecodez.jbytemod.Main;
 import me.grax.jbytemod.JarArchive;
 import me.grax.jbytemod.utils.ErrorDisplay;
 import org.objectweb.asm.tree.ClassNode;
@@ -119,26 +118,31 @@ public class DiffPanel extends JPanel {
         if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
 
         File modFile = fc.getSelectedFile();
-        SwingWorker<DiffResult, Void> worker = new SwingWorker<DiffResult, Void>() {
+        JarArchive source = jbm.getJarArchive();
+        boolean single = modFile.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".class");
+        if (source.isSingleEntry() != single) {
+            JOptionPane.showMessageDialog(this, "Compare a class with a class or a JAR with a JAR.");
+            return;
+        }
+        clearDiff();
+        SwingWorker<DiffResult, Void> worker = new SwingWorker<>() {
+            private BytecodePatch patch;
+
             @Override
             protected DiffResult doInBackground() throws Exception {
-                Map<String, ClassNode> original = jbm.getJarArchive().getClasses();
-                JarArchive modArchive = new JarArchive(jbm, modFile);
-                while (modArchive.getClasses() == null) {
-                    Thread.sleep(100);
-                }
-                Map<String, ClassNode> modified = modArchive.getClasses();
-                BytecodeDiffer differ = new BytecodeDiffer();
-                return differ.diff(original, modified,
+                Map<String, ClassNode> modified = readComparison(modFile, single);
+                var diff = new BytecodeDiffer().diff(source.getClasses(), modified,
                         jbm.getLastEditFile(), modFile.getName());
+                patch = new PatchBuilder().buildFromDiff(diff, modified, "patch_" + System.currentTimeMillis());
+                return diff;
             }
 
             @Override
             protected void done() {
+                if (source != jbm.getJarArchive()) return;
                 try {
                     currentDiff = get();
-                    currentPatch = new PatchBuilder().buildFromDiff(currentDiff,
-                            jbm.getJarArchive().getClasses(), "patch_" + System.currentTimeMillis());
+                    currentPatch = patch;
                     populateTable(currentDiff);
                     summaryLabel.setText(currentDiff.getSummary());
                 } catch (Exception e) {
@@ -150,7 +154,38 @@ public class DiffPanel extends JPanel {
         summaryLabel.setText("Diffing...");
     }
 
+    private static Map<String, ClassNode> readComparison(File file, boolean single) throws java.io.IOException {
+        if (single) {
+            ClassNode node = parse(java.nio.file.Files.readAllBytes(file.toPath()));
+            return Map.of(node.name, node);
+        }
+        Map<String, ClassNode> result = new HashMap<>();
+        try (var zip = new java.util.zip.ZipFile(file)) {
+            var entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                var entry = entries.nextElement();
+                String path = entry.getName();
+                if (!path.endsWith(".class") || path.startsWith("META-INF/versions/")) continue;
+                try (var input = zip.getInputStream(entry)) {
+                    ClassNode node = parse(input.readAllBytes());
+                    if (!me.grax.jbytemod.ArchiveEntries.isBaseClass(path, node.name)) continue;
+                    if (result.putIfAbsent(node.name, node) != null)
+                        throw new java.io.IOException("Duplicate class " + node.name);
+                }
+            }
+        }
+        return result;
+    }
+
+    private static ClassNode parse(byte[] bytes) {
+        ClassNode node = new ClassNode();
+        new org.objectweb.asm.ClassReader(bytes).accept(node, org.objectweb.asm.ClassReader.EXPAND_FRAMES);
+        return node;
+    }
+
     private void populateTable(DiffResult diff) {
+        diffTableModel.setRowCount(0);
+        filterCombo.setSelectedItem("All");
         diffTableModel.setRowCount(0);
         for (BytecodeDiff d : diff.getDiffs()) {
             diffTableModel.addRow(new Object[]{
@@ -189,7 +224,11 @@ public class DiffPanel extends JPanel {
 
     private void showDetail(int row) {
         if (currentDiff == null || row < 0 || row >= currentDiff.getDiffs().size()) return;
-        BytecodeDiff d = currentDiff.getDiffs().get(row);
+        String filter = (String) filterCombo.getSelectedItem();
+        var rows = "All".equals(filter) ? currentDiff.getDiffs()
+                : currentDiff.getDiffs().stream().filter(item -> item.getType().name().equals(filter)).toList();
+        if (row >= rows.size()) return;
+        BytecodeDiff d = rows.get(row);
         StringBuilder sb = new StringBuilder();
         sb.append("Type:        ").append(d.getType()).append("\n");
         sb.append("Class:       ").append(d.getClassName()).append("\n");
@@ -244,15 +283,30 @@ public class DiffPanel extends JPanel {
             int confirm = JOptionPane.showConfirmDialog(this,
                     "Apply patch: " + patch.getPatchName() + "\nTarget: " + patch.getTargetJar()
                     + (patch.getDescription() != null ? "\nDesc: " + patch.getDescription() : "")
-                    + "\n\nApply to current JAR?",
+                    + "\n\nThis replaces complete changed classes. Resources and versioned entries stay unchanged.\n"
+                    + patch.changes().size() + " class changes. Apply to the current workspace?",
                     "Confirm Patch", JOptionPane.YES_NO_OPTION);
 
             if (confirm != JOptionPane.YES_OPTION) return;
 
+            var archive = jbm.getJarArchive();
+            int count = archive.getClasses().size();
+            for (var change : patch.changes()) {
+                if (change.before().isEmpty()) count++;
+                if (change.after() == null) count--;
+                if (change.after() != null && archive.getOutput() != null
+                        && archive.getOutput().containsKey(change.name() + ".class"))
+                    throw new IllegalArgumentException("Resource collision: " + change.name());
+            }
+            if (archive.isSingleEntry() && count != 1)
+                throw new IllegalArgumentException("Single-class editing requires exactly one resulting class.");
             PatchApplier applier = new PatchApplier();
             PatchApplier.PatchApplyResult result = applier.apply(patch, jbm.getJarArchive().getClasses());
 
-            jbm.refreshTree();
+            if (result.isSuccess()) {
+                jbm.refreshTree();
+                jbm.buildIndexes();
+            }
 
             StringBuilder report = new StringBuilder();
             report.append(result.getSummary()).append("\n\n");
@@ -271,7 +325,7 @@ public class DiffPanel extends JPanel {
             reportArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
             reportArea.setEditable(false);
             JOptionPane.showMessageDialog(this, new JScrollPane(reportArea),
-                    result.isSuccess() ? "Patch Applied" : "Patch Applied with Errors",
+                    result.isSuccess() ? "Patch Applied" : "Patch cancelled",
                     result.isSuccess() ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
 
         } catch (Exception e) {
@@ -293,17 +347,14 @@ public class DiffPanel extends JPanel {
 
         File out = fc.getSelectedFile();
         try {
-            if (currentPatch != null) {
-                currentPatch.saveAsText(out);
-            } else {
-                java.io.PrintWriter pw = new java.io.PrintWriter(new java.io.FileWriter(out));
+            try (var pw = new java.io.PrintWriter(new java.io.FileWriter(out))) {
                 pw.println("Diff: " + currentDiff.getOriginalJar() + " vs " + currentDiff.getModifiedJar());
                 pw.println(currentDiff.getSummary());
                 pw.println();
                 for (BytecodeDiff d : currentDiff.getDiffs()) {
                     pw.println(d.toString());
                 }
-                pw.close();
+                if (pw.checkError()) throw new java.io.IOException("Could not write diff");
             }
             JOptionPane.showMessageDialog(this, "Exported to:\n" + out.getAbsolutePath(), "Exported", JOptionPane.INFORMATION_MESSAGE);
         } catch (Exception e) {

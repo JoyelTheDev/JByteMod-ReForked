@@ -52,6 +52,7 @@ public class MyMenuBar extends JMenuBar {
     private static final Icon searchIcon = new ImageIcon(MyMenuBar.class.getResource("/resources/search.png"));
     private JByteMod jbm;
     private File lastFile;
+    private java.lang.ref.WeakReference<me.grax.jbytemod.JarArchive> lastSaveArchive = new java.lang.ref.WeakReference<>(null);
     private boolean agent;
 
     public MyMenuBar(JByteMod jam, boolean agent) {
@@ -79,10 +80,7 @@ public class MyMenuBar extends JMenuBar {
                 if (cl != null) {
                     org.objectweb.asm.tree.MethodNode mn = cl.getCurrentMethod();
                     if (mn != null) {
-                        org.objectweb.asm.tree.InsnList restored =
-                            MethodUndoManager.get(mn).undo(mn.instructions);
-                        if (restored != null) {
-                            mn.instructions = restored;
+                        if (MethodUndoManager.get(mn).undo(mn)) {
                             me.lpk.util.OpUtils.clearLabelCache();
                             cl.loadInstructions(mn);
                             Main.INSTANCE.getLogger().log("Undo applied.");
@@ -103,10 +101,7 @@ public class MyMenuBar extends JMenuBar {
                 if (cl != null) {
                     org.objectweb.asm.tree.MethodNode mn = cl.getCurrentMethod();
                     if (mn != null) {
-                        org.objectweb.asm.tree.InsnList restored =
-                            MethodUndoManager.get(mn).redo(mn.instructions);
-                        if (restored != null) {
-                            mn.instructions = restored;
+                        if (MethodUndoManager.get(mn).redo(mn)) {
                             me.lpk.util.OpUtils.clearLabelCache();
                             cl.loadInstructions(mn);
                             Main.INSTANCE.getLogger().log("Redo applied.");
@@ -135,7 +130,7 @@ public class MyMenuBar extends JMenuBar {
             });
             save.addActionListener(new ActionListener() {
                 public void actionPerformed(ActionEvent e) {
-                    if (lastFile != null) {
+                    if (lastFile != null && lastSaveArchive.get() == jbm.getJarArchive()) {
                         jbm.saveFile(lastFile);
                     } else {
                         openSaveDialogue();
@@ -918,12 +913,17 @@ public class MyMenuBar extends JMenuBar {
         if (jbm.getJarArchive() != null) {
             boolean isClass = jbm.getJarArchive().isSingleEntry();
             JFileChooser jfc = new JFileChooser(new File(System.getProperty("user.home") + File.separator + "Desktop"));
-            jfc.setAcceptAllFileFilterUsed(false); jfc.setDialogTitle("Save");
+            jfc.setAcceptAllFileFilterUsed(false); jfc.setDialogTitle(jbm.getJarArchive().isApkSource() ? "Export converted APK as JAR (no DEX rebuild)" : "Save");
             jfc.setFileFilter(new FileNameExtensionFilter(isClass ? "Java Class (*.class)" : "Java Package (*.jar)", isClass ? "class" : "jar"));
             int result = jfc.showSaveDialog(this);
             if (result == JFileChooser.APPROVE_OPTION) {
                 File output = jfc.getSelectedFile();
-                if (!output.getAbsolutePath().endsWith(".jar")) output = new File(output.getAbsolutePath() + ".jar");
+                String suffix = isClass ? ".class" : ".jar";
+                if (!output.getName().toLowerCase(java.util.Locale.ROOT).endsWith(suffix))
+                    output = new File(output.getAbsolutePath() + suffix);
+                if (output.exists() && JOptionPane.showConfirmDialog(this, "Replace " + output + "?",
+                        "Confirm overwrite", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+                lastSaveArchive = new java.lang.ref.WeakReference<>(jbm.getJarArchive());
                 this.lastFile = output;
                 Main.INSTANCE.getLogger().log("Selected output file: " + output.getAbsolutePath());
                 jbm.saveFile(output);

@@ -66,7 +66,7 @@ public class MyCodeList extends JList<InstrEntry> {
                     if (mn != null) {
                         try {
                             if (InsnEditDialogue.canEdit(entry.getInstr())) {
-                                MethodUndoManager.get(mn).snapshot(mn.instructions);
+                                MethodUndoManager.get(mn).snapshot(mn);
                                 new InsnEditDialogue(mn, entry.getInstr()).open();
                             }
                         } catch (Exception e1) {
@@ -175,9 +175,7 @@ public class MyCodeList extends JList<InstrEntry> {
             public void actionPerformed(ActionEvent e) {
                 if (currentMethod != null) {
                     MethodUndoManager mgr = MethodUndoManager.get(currentMethod);
-                    InsnList restored = mgr.undo(currentMethod.instructions);
-                    if (restored != null) {
-                        currentMethod.instructions = restored;
+                    if (mgr.undo(currentMethod)) {
                         OpUtils.clearLabelCache();
                         loadInstructions(currentMethod);
                         Main.INSTANCE.getLogger().log("Undo applied.");
@@ -192,9 +190,7 @@ public class MyCodeList extends JList<InstrEntry> {
             public void actionPerformed(ActionEvent e) {
                 if (currentMethod != null) {
                     MethodUndoManager mgr = MethodUndoManager.get(currentMethod);
-                    InsnList restored = mgr.redo(currentMethod.instructions);
-                    if (restored != null) {
-                        currentMethod.instructions = restored;
+                    if (mgr.redo(currentMethod)) {
                         OpUtils.clearLabelCache();
                         loadInstructions(currentMethod);
                         Main.INSTANCE.getLogger().log("Redo applied.");
@@ -347,7 +343,7 @@ public class MyCodeList extends JList<InstrEntry> {
             JMenuItem remove = new JMenuItem(Main.INSTANCE.getJByteMod().getLanguageRes().getResource("remove_all"));
             remove.addActionListener(new ActionListener() {
                 public void actionPerformed(ActionEvent e) {
-                    MethodUndoManager.get(mn).snapshot(mn.instructions);
+                    MethodUndoManager.get(mn).snapshot(mn);
                     for (InstrEntry sel : selected) {
                         mn.instructions.remove(sel.getInstr());
                     }
@@ -393,7 +389,7 @@ public class MyCodeList extends JList<InstrEntry> {
                 edit.addActionListener(new ActionListener() {
                     public void actionPerformed(ActionEvent e) {
                         try {
-                            MethodUndoManager.get(mn).snapshot(mn.instructions);
+                            MethodUndoManager.get(mn).snapshot(mn);
                             new InsnEditDialogue(mn, ain).open();
                         } catch (Exception e1) {
                             new ErrorDisplay(e1);
@@ -575,7 +571,7 @@ public class MyCodeList extends JList<InstrEntry> {
     }
 
     protected void removeNode(MethodNode mn, AbstractInsnNode ain) {
-        MethodUndoManager.get(mn).snapshot(mn.instructions);
+        MethodUndoManager.get(mn).snapshot(mn);
         mn.instructions.remove(ain);
         OpUtils.clearLabelCache();
         loadInstructions(mn);
@@ -584,7 +580,7 @@ public class MyCodeList extends JList<InstrEntry> {
     protected boolean moveDown(MethodNode mn, AbstractInsnNode ain) {
         AbstractInsnNode node = ain.getNext();
         if (node != null) {
-            MethodUndoManager.get(mn).snapshot(mn.instructions);
+            MethodUndoManager.get(mn).snapshot(mn);
             mn.instructions.remove(node);
             mn.instructions.insertBefore(ain, node);
             OpUtils.clearLabelCache();
@@ -597,7 +593,7 @@ public class MyCodeList extends JList<InstrEntry> {
     protected boolean moveUp(MethodNode mn, AbstractInsnNode ain) {
         AbstractInsnNode node = ain.getPrevious();
         if (node != null) {
-            MethodUndoManager.get(mn).snapshot(mn.instructions);
+            MethodUndoManager.get(mn).snapshot(mn);
             mn.instructions.remove(node);
             mn.instructions.insert(ain, node);
             OpUtils.clearLabelCache();
@@ -609,14 +605,17 @@ public class MyCodeList extends JList<InstrEntry> {
 
     protected void duplicate(MethodNode mn, AbstractInsnNode ain) {
         try {
-            MethodUndoManager.get(mn).snapshot(mn.instructions);
+            MethodUndoManager.get(mn).snapshot(mn);
             if (ain instanceof LabelNode) {
                 mn.instructions.insert(ain, new LabelNode());
                 OpUtils.clearLabelCache();
             } else if (ain instanceof JumpInsnNode) {
                 mn.instructions.insert(ain, new JumpInsnNode(ain.getOpcode(), ((JumpInsnNode) ain).label));
             } else {
-                mn.instructions.insert(ain, ain.clone(new HashMap<>()));
+                var labels = new HashMap<LabelNode, LabelNode>();
+                for (var insn : mn.instructions)
+                    if (insn instanceof LabelNode label) labels.put(label, label);
+                mn.instructions.insert(ain, ain.clone(labels));
             }
             MyCodeList.this.loadInstructions(mn);
 
@@ -747,7 +746,7 @@ public class MyCodeList extends JList<InstrEntry> {
 
     public void snapshotCurrentMethod() {
         if (currentMethod != null) {
-            MethodUndoManager.get(currentMethod).snapshot(currentMethod.instructions);
+            MethodUndoManager.get(currentMethod).snapshot(currentMethod);
         }
     }
 

@@ -6,9 +6,9 @@ import org.objectweb.asm.commons.ClassRemapper;
 import org.objectweb.asm.commons.Remapper;
 import org.objectweb.asm.tree.ClassNode;
 
-import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.List;
+import java.util.Set;
 import java.util.Map;
 
 public final class MappingApplier {
@@ -18,33 +18,29 @@ public final class MappingApplier {
     public static Map<String, ClassNode> apply(Map<String, ClassNode> classes, MappingSet mappings) {
         JbmRemapper remapper = new JbmRemapper(mappings);
         Map<String, ClassNode> result = new LinkedHashMap<String, ClassNode>();
-        List<String> errors = new ArrayList<String>();
-
-        for (Map.Entry<String, ClassNode> entry : classes.entrySet()) {
-            ClassNode original = entry.getValue();
+        for (ClassNode original : classes.values()) {
             try {
-                ClassWriter cw = new ClassWriter(0);
-                ClassRemapper cr = new ClassRemapper(cw, remapper);
-                original.accept(cr);
-
-                ClassNode remapped = new ClassNode();
-                new ClassReader(cw.toByteArray()).accept(remapped, 0);
-
-                String newKey = mappings.hasClass(original.name)
-                        ? mappings.getClass(original.name)
-                        : original.name;
-                result.put(newKey, remapped);
-            } catch (Exception e) {
-                errors.add(original.name + ": " + e.getMessage());
-                result.put(original.name, original);
+                ClassWriter writer = new ClassWriter(0);
+                original.accept(new ClassRemapper(writer, remapper));
+                ClassNode node = new ClassNode();
+                new ClassReader(writer.toByteArray()).accept(node, 0);
+                if (result.putIfAbsent(node.name, node) != null) {
+                    throw new IllegalArgumentException("Duplicate class " + node.name);
+                }
+                Set<String> fields = new HashSet<>();
+                for (var f : node.fields) {
+                    if (!fields.add(f.name + "\0" + f.desc))
+                        throw new IllegalArgumentException("Duplicate field " + f.name + " " + f.desc);
+                }
+                Set<String> methods = new HashSet<>();
+                for (var method : node.methods) {
+                    if (!methods.add(method.name + "\0" + method.desc))
+                        throw new IllegalArgumentException("Duplicate method " + method.name + method.desc);
+                }
+            } catch (RuntimeException ex) {
+                throw new IllegalArgumentException("Mapping failed for " + original.name + ": " + ex.getMessage(), ex);
             }
         }
-
-        if (!errors.isEmpty()) {
-            System.err.println("[MappingApplier] Errors during remapping:");
-            for (String err : errors) System.err.println("  " + err);
-        }
-
         return result;
     }
 

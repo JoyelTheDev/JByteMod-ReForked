@@ -17,7 +17,16 @@ public class BytecodeDiffer {
         for (String className : allClasses) {
             ClassNode origClass = original.get(className);
             ClassNode modClass = modified.get(className);
-            result.addAll(diffClass(origClass, modClass, className));
+            String before = BytecodePatch.fingerprint(BytecodePatch.encode(origClass));
+            String after = BytecodePatch.fingerprint(BytecodePatch.encode(modClass));
+            if (before.equals(after)) continue;
+            result.changes.put(className, new DiffResult.Fingerprints(before, after));
+            var details = diffClass(origClass, modClass, className);
+            if (details.isEmpty()) {
+                details.add(new BytecodeDiff(BytecodeDiff.DiffType.MODIFIED, className, "<class>", "",
+                        -1, before, after));
+            }
+            result.addAll(details);
         }
 
         return result;
@@ -118,90 +127,74 @@ public class BytecodeDiffer {
     private List<BytecodeDiff> diffInstructions(MethodNode orig, MethodNode mod, String className) {
         List<BytecodeDiff> diffs = new ArrayList<>();
 
-        List<AbstractInsnNode> origInsns = getRealInsns(orig);
-        List<AbstractInsnNode> modInsns = getRealInsns(mod);
-
-        int origSize = origInsns.size();
-        int modSize = modInsns.size();
-
-        int[][] lcs = computeLCS(origInsns, modInsns);
-
-        List<int[]> editScript = buildEditScript(lcs, origInsns, modInsns, origSize, modSize);
-
-        int realIndex = 0;
-        int origIdx = 0;
-        int modIdx = 0;
-
-        for (int[] op : editScript) {
-            int opType = op[0];
-            int oIdx = op[1];
-            int mIdx = op[2];
-
-            if (opType == 0) {
-                origIdx++;
-                modIdx++;
-                realIndex++;
-            } else if (opType == -1) {
-                String oldVal = InsnSerializer.serialize(origInsns.get(oIdx));
-                diffs.add(new BytecodeDiff(BytecodeDiff.DiffType.REMOVED, className, orig.name, orig.desc, oIdx, oldVal, null));
-                origIdx++;
-            } else if (opType == 1) {
-                String newVal = InsnSerializer.serialize(modInsns.get(mIdx));
-                diffs.add(new BytecodeDiff(BytecodeDiff.DiffType.ADDED, className, orig.name, orig.desc, mIdx, null, newVal));
-                modIdx++;
-            }
+        List<String> a = render(orig);
+        List<String> b = render(mod);
+        int start = 0, endA = a.size(), endB = b.size();
+        while (start < endA && start < endB && a.get(start).equals(b.get(start))) start++;
+        while (endA > start && endB > start && a.get(endA - 1).equals(b.get(endB - 1))) {
+            endA--;
+            endB--;
         }
 
+        int rows = endA - start, cols = endB - start;
+        if ((long) (rows + 1) * (cols + 1) > 1_000_000 || rows + cols > 10_000) {
+            diffs.add(new BytecodeDiff(BytecodeDiff.DiffType.MODIFIED, className, orig.name, orig.desc,
+                    start, rows + " instructions", cols + " instructions"));
+            return diffs;
+        }
+        int stride = cols + 1;
+        int[] lengths = new int[(rows + 1) * stride];
+        for (int i = rows - 1; i >= 0; i--) {
+            for (int j = cols - 1; j >= 0; j--) {
+                int index = i * stride + j;
+                lengths[index] = a.get(start + i).equals(b.get(start + j))
+                        ? 1 + lengths[index + stride + 1]
+                        : Math.max(lengths[index + stride], lengths[index + 1]);
+            }
+        }
+        int i = 0, j = 0;
+        while (i < rows || j < cols) {
+            int index = i * stride + j;
+            if (i < rows && j < cols && a.get(start + i).equals(b.get(start + j))) {
+                i++;
+                j++;
+            } else if (i < rows && (j == cols || lengths[index + stride] >= lengths[index + 1])) {
+                diffs.add(new BytecodeDiff(BytecodeDiff.DiffType.REMOVED, className, orig.name, orig.desc,
+                        start + i, a.get(start + i), null));
+                i++;
+            } else {
+                diffs.add(new BytecodeDiff(BytecodeDiff.DiffType.ADDED, className, mod.name, mod.desc,
+                        start + j, null, b.get(start + j)));
+                j++;
+            }
+        }
         return diffs;
     }
 
-    private List<AbstractInsnNode> getRealInsns(MethodNode mn) {
-        List<AbstractInsnNode> list = new ArrayList<>();
-        if (mn.instructions == null) return list;
-        for (AbstractInsnNode insn : mn.instructions) {
-            if (insn.getOpcode() != -1) {
-                list.add(insn);
-            }
+    private static List<String> render(MethodNode method) {
+        List<String> lines = new ArrayList<>();
+        Map<LabelNode, Integer> labels = new IdentityHashMap<>();
+        int pc = 0;
+        for (var insn : method.instructions) {
+            if (insn instanceof LabelNode label) labels.put(label, pc);
+            if (insn.getOpcode() >= 0) pc++;
         }
-        return list;
-    }
-
-    private int[][] computeLCS(List<AbstractInsnNode> a, List<AbstractInsnNode> b) {
-        int m = a.size();
-        int n = b.size();
-        int[][] dp = new int[m + 1][n + 1];
-        for (int i = 1; i <= m; i++) {
-            for (int j = 1; j <= n; j++) {
-                String sa = InsnSerializer.serialize(a.get(i - 1));
-                String sb = InsnSerializer.serialize(b.get(j - 1));
-                if (sa.equals(sb)) {
-                    dp[i][j] = dp[i - 1][j - 1] + 1;
-                } else {
-                    dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
-                }
-            }
-        }
-        return dp;
-    }
-
-    private List<int[]> buildEditScript(int[][] lcs, List<AbstractInsnNode> a, List<AbstractInsnNode> b, int m, int n) {
-        List<int[]> script = new ArrayList<>();
-        int i = m, j = n;
-        while (i > 0 || j > 0) {
-            if (i > 0 && j > 0 &&
-                    InsnSerializer.serialize(a.get(i - 1)).equals(InsnSerializer.serialize(b.get(j - 1)))) {
-                script.add(new int[]{0, i - 1, j - 1});
-                i--;
-                j--;
-            } else if (j > 0 && (i == 0 || lcs[i][j - 1] >= lcs[i - 1][j])) {
-                script.add(new int[]{1, i, j - 1});
-                j--;
+        for (var insn : method.instructions) {
+            if (insn.getOpcode() < 0) continue;
+            if (insn instanceof JumpInsnNode jump) {
+                lines.add(InsnSerializer.opcodeToName(jump.getOpcode()) + " @" + labels.get(jump.label));
+            } else if (insn instanceof TableSwitchInsnNode table) {
+                lines.add(InsnSerializer.serialize(table) + " " + table.labels.stream().map(labels::get).toList()
+                        + " default @" + labels.get(table.dflt));
+            } else if (insn instanceof LookupSwitchInsnNode lookup) {
+                lines.add(InsnSerializer.serialize(lookup) + " " + lookup.labels.stream().map(labels::get).toList()
+                        + " default @" + labels.get(lookup.dflt));
+            } else if (insn instanceof InvokeDynamicInsnNode dyn) {
+                lines.add(InsnSerializer.serialize(dyn) + " " + dyn.bsm + " " + Arrays.toString(dyn.bsmArgs));
             } else {
-                script.add(new int[]{-1, i - 1, j});
-                i--;
+                lines.add(InsnSerializer.serialize(insn));
             }
         }
-        Collections.reverse(script);
-        return script;
+        return lines;
     }
 }
