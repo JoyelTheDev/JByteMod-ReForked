@@ -61,7 +61,7 @@ dependencies {
     implementation 'de.brownie:dex-reader-api:2.3'
     implementation 'de.brownie:dex-ir:2.3'
     implementation 'com.google.android.tools:dx:30.0.2'
-    implementation 'org.apache.groovy:groovy:6.0.1'
+    implementation 'org.apache.groovy:groovy:6.0.2'
     implementation 'org.apache-extras.beanshell:bsh:2.0b6'
 
     compileOnly "org.projectlombok:lombok:$lombokVersion"
