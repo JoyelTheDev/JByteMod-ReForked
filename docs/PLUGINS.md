@@ -99,3 +99,6 @@ To ship a default repository, set `plugin.repository=https://...` in `jbytemod.p
 (comma separated for several). JByteMod checks its repositories for plugin updates at startup,
 shows a count next to the Plugins menu, and shows each new update once as a notification.
 Users can switch this off in the Plugin manager.
+## Example plugins
+
+- [JByteMod MCP](https://github.com/JoyelTheDev/JByteMod-MCP-Plugin) shares the open file with MCP clients (Claude Code, VS Code, Codex, OpenCode) for inspection, and optionally editing. It is a good reference for a plugin that also runs as a standalone program, and for using `Plugin.loadFile` to stop sharing when another file opens.
