@@ -69,6 +69,9 @@ public final class NativeBridgePanel extends JPanel {
     private final TableRowSorter<MethodModel> methodSorter = new TableRowSorter<>(methodModel);
     private final TableRowSorter<LibraryModel> librarySorter = new TableRowSorter<>(libraryModel);
     private final TableRowSorter<OrphanModel> orphanSorter = new TableRowSorter<>(orphanModel);
+    private final StringModel stringModel = new StringModel();
+    private final JTable stringTable = new JTable(stringModel);
+    private final TableRowSorter<StringModel> stringSorter = new TableRowSorter<>(stringModel);
     private final JTabbedPane tabs = new JTabbedPane();
     private NativeScan scan = new NativeScan(List.of(), List.of(), List.of(), List.of());
     private Map<String, byte[]> resources = Map.of();
@@ -92,10 +95,12 @@ public final class NativeBridgePanel extends JPanel {
         configureTable(methodTable, methodSorter, new int[]{260, 130, 170, 190, 160, 260, 80});
         configureTable(libraryTable, librarySorter, new int[]{300, 70, 110, 50, 80, 70, 90, 90, 200});
         configureTable(orphanTable, orphanSorter, new int[]{200, 330, 280, 260});
+        configureTable(stringTable, stringSorter, new int[]{180, 90, 500, 320});
         methodTable.getColumnModel().getColumn(3).setCellRenderer(new StatusRenderer());
         tabs.addTab("Native methods", new JScrollPane(methodTable));
         tabs.addTab("Libraries", new JScrollPane(libraryTable));
         tabs.addTab("Unmatched exports", new JScrollPane(orphanTable));
+        tabs.addTab("Strings", new JScrollPane(stringTable));
 
         detail.setEditable(false);
         detail.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
@@ -155,6 +160,19 @@ public final class NativeBridgePanel extends JPanel {
                 showDetail();
             }
         });
+        stringTable.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting()) {
+                showDetail();
+            }
+        });
+        stringTable.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                if (event.getClickCount() == 2) {
+                    goToSelected();
+                }
+            }
+        });
         tabs.addChangeListener(event -> {
             applyFilter();
             showDetail();
@@ -193,7 +211,7 @@ public final class NativeBridgePanel extends JPanel {
             protected Object[] doInBackground() {
                 Map<String, byte[]> snapshot = new HashMap<>(host.resources() == null ? Map.of() : host.resources());
                 NativeScan result = NativeScanner.scan(new HashMap<>(host.classes()), snapshot);
-                return new Object[]{result, snapshot};
+                return new Object[]{result, snapshot, NativeString.scan(result, snapshot)};
             }
 
             @Override
@@ -207,6 +225,7 @@ public final class NativeBridgePanel extends JPanel {
                     methodModel.set(scan.methods());
                     libraryModel.set(scan.libraries());
                     orphanModel.set(scan.orphans());
+                    stringModel.set((List<NativeString>) values[2]);
                     applyFilter();
                     summaryLabel.setText(summary());
                     detail.setText(guidance());
@@ -266,6 +285,14 @@ public final class NativeBridgePanel extends JPanel {
                 return entry.getModel().get(entry.getIdentifier()).path().toLowerCase(Locale.ROOT).contains(text);
             }
         });
+        stringSorter.setRowFilter(text.isEmpty() ? null : new RowFilter<StringModel, Integer>() {
+            @Override
+            public boolean include(Entry<? extends StringModel, ? extends Integer> entry) {
+                NativeString string = entry.getModel().get(entry.getIdentifier());
+                return string.value().toLowerCase(Locale.ROOT).contains(text)
+                        || string.library().fileName().toLowerCase(Locale.ROOT).contains(text);
+            }
+        });
         orphanSorter.setRowFilter(text.isEmpty() ? null : new RowFilter<OrphanModel, Integer>() {
             @Override
             public boolean include(Entry<? extends OrphanModel, ? extends Integer> entry) {
@@ -274,6 +301,11 @@ public final class NativeBridgePanel extends JPanel {
                         || orphan.describe().toLowerCase(Locale.ROOT).contains(text);
             }
         });
+    }
+
+    private NativeString selectedString() {
+        int row = stringTable.getSelectedRow();
+        return row < 0 ? null : stringModel.get(stringTable.convertRowIndexToModel(row));
     }
 
     private NativeMethodInfo selectedMethod() {
@@ -305,6 +337,16 @@ public final class NativeBridgePanel extends JPanel {
             NativeLibrary library = selectedLibrary();
             if (library != null) {
                 detail.setText(describeLibrary(library));
+                detail.setCaretPosition(0);
+                updateButtons();
+                return;
+            }
+        } else if (tab == 3) {
+            NativeString string = selectedString();
+            if (string != null) {
+                detail.setText(string.value() + "\n\nLibrary:   " + string.library().path()
+                        + "\nOffset:    0x" + Integer.toHexString(string.offset())
+                        + "\nLoaded by: " + (string.loaders().isEmpty() ? "no load call found" : string.loadedBy()));
                 detail.setCaretPosition(0);
                 updateButtons();
                 return;
@@ -430,7 +472,8 @@ public final class NativeBridgePanel extends JPanel {
     private void updateButtons() {
         boolean idle = !busy;
         rescanButton.setEnabled(idle);
-        goToButton.setEnabled(idle && tabs.getSelectedIndex() == 0 && selectedMethod() != null);
+        goToButton.setEnabled(idle && (tabs.getSelectedIndex() == 0 && selectedMethod() != null
+                || tabs.getSelectedIndex() == 3 && selectedString() != null && !selectedString().loaders().isEmpty()));
         saveLibraryButton.setEnabled(idle && libraryForSave() != null);
         exportButton.setEnabled(idle && !scan.libraries().isEmpty());
         analyzeButton.setEnabled(idle && !scan.libraries().isEmpty());
@@ -457,7 +500,37 @@ public final class NativeBridgePanel extends JPanel {
         return null;
     }
 
+    private void goToLoader() {
+        NativeString string = selectedString();
+        if (string == null || string.loaders().isEmpty()) {
+            return;
+        }
+        LoadCall call = string.loaders().get(0);
+        if (string.loaders().size() > 1) {
+            Object choice = JOptionPane.showInputDialog(this, "Choose a method", "Loaded by",
+                    JOptionPane.QUESTION_MESSAGE, null, string.loaders().toArray(), call);
+            if (choice == null) {
+                return;
+            }
+            call = (LoadCall) choice;
+        }
+        org.objectweb.asm.tree.ClassNode owner = host.classes().get(call.owner());
+        if (owner == null) {
+            return;
+        }
+        for (org.objectweb.asm.tree.MethodNode method : owner.methods) {
+            if (method.name.equals(call.method())) {
+                host.goTo(owner, method);
+                return;
+            }
+        }
+    }
+
     private void goToSelected() {
+        if (tabs.getSelectedIndex() == 3) {
+            goToLoader();
+            return;
+        }
         NativeMethodInfo method = selectedMethod();
         if (method != null) {
             host.goTo(method.classNode(), method.methodNode());
@@ -822,6 +895,46 @@ public final class NativeBridgePanel extends JPanel {
                 case 6 -> (long) library.jniExportCount();
                 case 7 -> library.jniOnLoad() ? "yes" : "no";
                 default -> library.error() == null ? "" : library.error();
+            };
+        }
+    }
+
+    private static final class StringModel extends AbstractTableModel {
+        private static final String[] COLUMNS = {"Library", "Offset", "String", "Loaded by"};
+        private List<NativeString> rows = List.of();
+
+        void set(List<NativeString> strings) {
+            rows = strings;
+            fireTableDataChanged();
+        }
+
+        NativeString get(int row) {
+            return rows.get(row);
+        }
+
+        @Override
+        public int getRowCount() {
+            return rows.size();
+        }
+
+        @Override
+        public int getColumnCount() {
+            return COLUMNS.length;
+        }
+
+        @Override
+        public String getColumnName(int column) {
+            return COLUMNS[column];
+        }
+
+        @Override
+        public Object getValueAt(int row, int column) {
+            NativeString string = rows.get(row);
+            return switch (column) {
+                case 0 -> string.library().fileName();
+                case 1 -> String.format("0x%08x", string.offset());
+                case 2 -> string.value();
+                default -> string.loadedBy();
             };
         }
     }
