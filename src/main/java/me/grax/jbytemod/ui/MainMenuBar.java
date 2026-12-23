@@ -52,6 +52,7 @@ public class MainMenuBar extends JMenuBar {
     private static final Icon searchIcon = new ImageIcon(MainMenuBar.class.getResource("/resources/search.png"));
     private JByteMod jbm;
     private File lastFile;
+    private JMenu settingsMenu;
     private java.lang.ref.WeakReference<me.grax.jbytemod.JarArchive> lastSaveArchive = new java.lang.ref.WeakReference<>(null);
     private boolean agent;
 
@@ -67,6 +68,21 @@ public class MainMenuBar extends JMenuBar {
         HierarchyMenuIntegration.installInto(this, jam);
         ConstantPoolMenuIntegration.installInto(this, jam);
         TutorialMenuIntegration.installInto(this, jam);
+        groupMenus();
+    }
+
+    private void groupMenus() {
+        Map<String, JMenu> menus = new HashMap<>();
+        for (int i = 0; i < getMenuCount(); i++) {
+            menus.put(getMenu(i).getText(), getMenu(i));
+        }
+        JMenu analyze = new JMenu("Analyze");
+        for (String name : new String[]{"Xreference", "Pattern", "Graph", "Hierarchy", "Constants"}) {
+            analyze.add(menus.get(name));
+        }
+        add(analyze, 3);
+        settingsMenu.addSeparator();
+        settingsMenu.add(menus.get("Themes"));
     }
 
     private void initEditMenu() {
@@ -556,7 +572,8 @@ public class MainMenuBar extends JMenuBar {
         });
         deobfTools.add(vmSandbox);
 
-        this.add(getSettings());
+        settingsMenu = getSettings();
+        this.add(settingsMenu);
         JMenu help = new JMenu(Main.INSTANCE.getJByteMod().getLanguageRes().getResource("help"));
         JMenuItem about = new JMenuItem(Main.INSTANCE.getJByteMod().getLanguageRes().getResource("about"));
         about.addActionListener(new ActionListener() {
