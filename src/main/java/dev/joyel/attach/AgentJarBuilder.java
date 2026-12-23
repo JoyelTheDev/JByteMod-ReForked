@@ -28,6 +28,7 @@ public final class AgentJarBuilder {
             addClass(AgentActivity.class, output, entries);
             addClass(AgentTimeline.class, output, entries);
             addClass(AgentHttp.class, output, entries);
+            addClass(AgentArgLog.class, output, entries);
             addClass(dev.joyel.bridge.HttpBridge.class, output, entries);
         }
     }

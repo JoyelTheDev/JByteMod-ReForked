@@ -18,6 +18,7 @@ public final class DynamicDumpDialog extends JDialog {
     private final ClassTimelinePanel timelinePanel;
     private final CallTimelinePanel callPanel;
     private final HttpPanel httpPanel;
+    private final ArgLogPanel argPanel;
     private final RemoteJarArchive archive;
 
     private DynamicDumpDialog(Frame owner, RemoteJarArchive archive) {
@@ -28,12 +29,14 @@ public final class DynamicDumpDialog extends JDialog {
         this.timelinePanel = new ClassTimelinePanel(archive);
         this.callPanel = new CallTimelinePanel(archive);
         this.httpPanel = new HttpPanel(archive);
+        this.argPanel = new ArgLogPanel(archive);
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Classes", panel);
         tabs.addTab("Class loads", timelinePanel);
         tabs.addTab("Network and files", activityPanel);
         tabs.addTab("Call timeline", callPanel);
         tabs.addTab("HTTP", httpPanel);
+        tabs.addTab("Arguments", argPanel);
         setContentPane(tabs);
         setMinimumSize(new Dimension(760, 460));
         setSize(1100, 680);
@@ -47,6 +50,7 @@ public final class DynamicDumpDialog extends JDialog {
                 timelinePanel.shutdown();
                 callPanel.shutdown();
                 httpPanel.shutdown();
+                argPanel.shutdown();
                 synchronized (DynamicDumpDialog.class) {
                     if (current == DynamicDumpDialog.this) {
                         current = null;

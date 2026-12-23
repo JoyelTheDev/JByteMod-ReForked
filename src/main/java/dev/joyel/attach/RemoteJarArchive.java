@@ -139,6 +139,11 @@ public final class RemoteJarArchive extends JarArchive implements Closeable {
         return connection.timelineDrain();
     }
 
+    public synchronized ArgLog argLog(int operation, String filter) throws Exception {
+        requireRunning();
+        return connection.argLog(operation, filter);
+    }
+
     public synchronized HttpTrace http(int operation) throws Exception {
         requireRunning();
         return connection.http(operation);
