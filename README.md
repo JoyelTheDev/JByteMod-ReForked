@@ -12,6 +12,11 @@
 
 A feature-rich Java bytecode editor and analyzer with a graphical interface. Load, inspect, edit, and save `.jar`, `.class`, and `.apk` files — all without writing a decompiler or touching raw hex.
 
+<p align="center">
+  <img src="assets/jbytemod.png"
+       alt="JByteMod ReForked v2.9.5"
+       width="100%">
+</p>
 ---
 
 ## Features
