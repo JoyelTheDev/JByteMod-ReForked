@@ -8,6 +8,7 @@ import java.lang.classfile.ClassTransform;
 import java.lang.classfile.CodeBuilder;
 import java.lang.classfile.CodeElement;
 import java.lang.classfile.CodeTransform;
+import java.lang.classfile.Label;
 import java.lang.classfile.MethodModel;
 import java.lang.classfile.TypeKind;
 import java.lang.classfile.instruction.ReturnInstruction;
@@ -239,6 +240,7 @@ public final class AgentArgLog {
     private static final class Hook implements CodeTransform {
         private final String name;
         private final MethodTypeDesc type;
+        private Label start;
 
         private Hook(String name, MethodTypeDesc type) {
             this.name = name;
@@ -250,6 +252,19 @@ public final class AgentArgLog {
             int[] slots = new int[type.parameterCount()];
             for (int i = 0; i < slots.length; i++) slots[i] = code.parameterSlot(i);
             emit(code, name, "CALL", type.parameterList(), slots);
+            start = code.newBoundLabel();
+        }
+
+        @Override
+        public void atEnd(CodeBuilder code) {
+            if (name.contains(".<init>(")) return;
+            Label handler = code.newBoundLabel();
+            int slot = code.allocateLocal(TypeKind.REFERENCE);
+            code.astore(slot);
+            emit(code, name, "THROW", List.of(ConstantDescs.CD_Throwable), new int[]{slot});
+            code.aload(slot);
+            code.athrow();
+            code.exceptionCatchAll(start, handler, handler);
         }
 
         @Override
@@ -312,4 +327,3 @@ public final class AgentArgLog {
     private record Entry(String thread, String method, String event, String values) {
     }
 }
-.

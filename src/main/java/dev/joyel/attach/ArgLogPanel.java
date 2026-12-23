@@ -67,6 +67,16 @@ final class ArgLogPanel extends JPanel {
         timer.start();
     }
 
+    void log(String target) {
+        String filter = filterField.getText().trim();
+        if (!java.util.Arrays.asList(filter.split(";")).contains(target)) {
+            filterField.setText(filter.isEmpty() ? target : filter + ";" + target);
+        }
+        clear();
+        String targets = filterField.getText();
+        run(() -> archive.argLog(AgentArgLog.OP_START, targets));
+    }
+
     void shutdown() {
         timer.stop();
     }

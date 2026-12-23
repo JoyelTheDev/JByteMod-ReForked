@@ -60,6 +60,12 @@ public final class DynamicDumpDialog extends JDialog {
         });
     }
 
+    public static synchronized void logArguments(Frame owner, RemoteJarArchive archive, String target) {
+        open(owner, archive);
+        ((JTabbedPane) current.getContentPane()).setSelectedComponent(current.argPanel);
+        current.argPanel.log(target);
+    }
+
     public static synchronized void open(Frame owner, RemoteJarArchive archive) {
         if (current != null && current.isDisplayable() && current.archive == archive) {
             current.toFront();

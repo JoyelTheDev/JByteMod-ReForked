@@ -315,6 +315,16 @@ public class ClassTree extends JTree implements IDropUser {
                                 }
                             });
                             menu.add(findMethodXref);
+                            JMenuItem logArgs = new JMenuItem("Log arguments");
+                            logArgs.setEnabled(jbm.getJarArchive() instanceof dev.joyel.attach.RemoteJarArchive);
+                            logArgs.setToolTipText("Attach to a running process to use this");
+                            logArgs.addActionListener(e -> {
+                                if (jbm.getJarArchive() instanceof dev.joyel.attach.RemoteJarArchive archive) {
+                                    dev.joyel.attach.DynamicDumpDialog.logArguments(jbm, archive,
+                                            cn.name.replace('/', '.') + "::" + mn.name);
+                                }
+                            });
+                            menu.add(logArgs);
                             JMenuItem remove = new JMenuItem(Main.INSTANCE.getJByteMod().getLanguageRes().getResource("remove"));
                             remove.addActionListener(new ActionListener() {
                                 public void actionPerformed(ActionEvent e) {
