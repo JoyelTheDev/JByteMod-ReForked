@@ -8,6 +8,11 @@ import de.xbrowniecodez.jbytemod.Main;
 
 import javax.swing.*;
 import java.awt.*;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Function;
 
 public class LookUtils {
 
@@ -64,6 +69,16 @@ public class LookUtils {
         UIManager.put("TitlePane.unifiedBackground", true);
         UIManager.put("SplitPaneDivider.style", "plain");
         UIManager.put("Tree.showDefaultIcons", false);
+        UIManager.put("FileChooser.shortcuts.filesFunction", (Function<File[], File[]>) LookUtils::addDownloads);
+    }
+
+    private static File[] addDownloads(File[] files) {
+        File downloads = new File(System.getProperty("user.home"), "Downloads");
+        List<File> result = new ArrayList<>(Arrays.asList(files));
+        if (downloads.isDirectory() && !result.contains(downloads)) {
+            result.add(Math.min(2, result.size()), downloads);
+        }
+        return result.toArray(new File[0]);
     }
 
     public static Color borderColor() {
