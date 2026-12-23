@@ -71,10 +71,10 @@ public class EditorToolBar extends JToolBar {
             menubar.searchLDC();
         }));
         this.addSeparator();
-        this.add(makeNavigationButton("Bytecode VM mapper", getIcon("table"), e -> new dev.joyel.vmmap.VmMapperDialog(jbm,
+        this.add(makeNavigationButton("Bytecode VM mapper", getIcon("vmmap"), e -> new dev.joyel.vmmap.VmMapperDialog(jbm,
                 jbm.getJarArchive() == null || jbm.getJarArchive().getClasses() == null
                         ? Map.of() : jbm.getJarArchive().getClasses(), jbm::selectMethod)));
-        this.add(makeNavigationButton("Access Helper", getIcon("table"), e -> {
+        this.add(makeNavigationButton("Access Helper", getIcon("access"), e -> {
             new JAccessHelper().setVisible(true);
         }));
         this.add(makeNavigationButton("Native bridge", getIcon("native"), e -> {
