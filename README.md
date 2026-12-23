@@ -17,66 +17,6 @@ A feature-rich Java bytecode editor and analyzer with a graphical interface. Loa
        alt="JByteMod ReForked v2.9.5"
        width="100%">
 </p>
----
-
-## Features
-
-### Core Editing
-- Edit bytecode instructions, LDC constants, annotations, local variables, and try-catch blocks
-- Undo/redo support per method
-- Drag-and-drop file loading
-
-### Decompilers
-Switch between six decompilers at any time:
-
-| Decompiler   | Version |
-|--------------|---------|
-| CFR          | 0.152   |
-| Procyon      | 0.6.0   |
-| Vineflower   | 1.12.0  |
-| JD-Core      | 1.1.3   |
-| ASMifier     | –       |
-| Koffee       | 1.0.2   |
-
-### Analysis & Visualization
-- **Control Flow Graph** — visualize branching and jump structure for any method
-- **Cross-reference viewer** — find all usages of a class, field, or method across the loaded JAR
-- **Class hierarchy viewer** — explore inheritance trees and interface implementations
-- **Bytecode metrics panel** — per-method stats including instruction count, cyclomatic complexity, branch count, local variable count, max stack/locals, and an obfuscation score
-
-### Deobfuscation
-Automated cleanup passes available under the Tools menu:
-
-- Fix invalid signatures
-- Remove line number and local variable debug info
-- Remove synthetic and bridge flags
-- Remove illegal varargs
-- Fold constant expressions
-- Rearrange unconditional `goto` chains
-- Merge redundant trap handlers
-- Remove unreachable switch branches
-- Strip illegal invisible annotations
-
-Obfuscation pattern detection for **Allatori**, **Stringer**, and **ZKM**.
-
-### Live JVM Debugging
-- Attach to a running JVM process via the **Attach API** or **JDWP**
-- Browse loaded classes in the attached process
-- Retransform classes and push changes without restarting the target
-
-### Bytecode Diff 
-- Compare two versions of a method's bytecode side-by-side
-- Build and export instruction-level patch files
-- Apply patches to a loaded JAR
-
-### Script Console
-Run automation scripts directly against the loaded classes using:
-- **Groovy** (full scripting with closures and GDK)
-- **BeanShell** (lightweight Java-like scripting)
-
-### Search
-- Search for string constants (LDC) across all classes
-- Search for field and method references
 
 ### Plugin System
 Extend the editor by dropping a `.jar` into the `plugins/` folder. Plugins receive lifecycle hooks for file load and menu clicks.
