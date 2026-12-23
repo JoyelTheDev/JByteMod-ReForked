@@ -65,9 +65,20 @@ public final class ScriptConsolePanel extends JPanel {
 
     private void buildUI() {
         JPanel toolbar = buildToolbar();
-        add(toolbar, BorderLayout.NORTH);
-
         editorArea = buildEditor();
+        ScriptCompleter.install(editorArea, jbm);
+
+        JButton complete = new JButton("Complete");
+        complete.setToolTipText("Show suggestions (Ctrl+Space)");
+        complete.addActionListener(e -> ScriptCompleter.show(editorArea, jbm));
+        ScriptLibrary library = new ScriptLibrary(editorArea);
+        library.add(complete);
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.add(toolbar, BorderLayout.NORTH);
+        header.add(library, BorderLayout.SOUTH);
+        add(header, BorderLayout.NORTH);
+
         RTextScrollPane editorScroll = new RTextScrollPane(editorArea);
         editorScroll.setLineNumbersEnabled(true);
 
@@ -283,7 +294,7 @@ public final class ScriptConsolePanel extends JPanel {
     private JPanel buildBottomBar() {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
         bar.setBorder(new EmptyBorder(0, 4, 2, 4));
-        JLabel hint = new JLabel("Ctrl+Enter: Run  |  Alt+↑/↓: History  |  classes & jbm are pre-bound");
+        JLabel hint = new JLabel("Ctrl+Enter: Run  |  Ctrl+Space: Complete  |  Alt+↑/↓: History  |  classes & jbm are pre-bound");
         hint.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
         hint.setForeground(Color.GRAY);
         bar.add(hint);

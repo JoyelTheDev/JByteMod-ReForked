@@ -730,7 +730,9 @@ public final class NativeBridgePanel extends JPanel {
         private List<NativeMethodInfo> rows = List.of();
 
         void set(List<NativeMethodInfo> methods) {
-            rows = methods;
+            rows = methods.stream()
+                    .sorted(java.util.Comparator.comparing(method -> method.status() == MatchStatus.EXPORTED))
+                    .toList();
             fireTableDataChanged();
         }
 
