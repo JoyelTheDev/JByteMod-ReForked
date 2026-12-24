@@ -19,6 +19,7 @@ public final class DynamicDumpDialog extends JDialog {
     private final CallTimelinePanel callPanel;
     private final HttpPanel httpPanel;
     private final ArgLogPanel argPanel;
+    private final EventsPanel eventsPanel;
     private final RemoteJarArchive archive;
 
     private DynamicDumpDialog(Frame owner, RemoteJarArchive archive) {
@@ -30,6 +31,22 @@ public final class DynamicDumpDialog extends JDialog {
         this.callPanel = new CallTimelinePanel(archive);
         this.httpPanel = new HttpPanel(archive);
         this.argPanel = new ArgLogPanel(archive);
+        this.eventsPanel = new EventsPanel(() -> {
+            if (!archive.isFrozen()) {
+                callPanel.refresh();
+                httpPanel.refresh();
+                argPanel.refresh();
+            }
+        });
+        argPanel.onEvent(eventsPanel::add);
+        callPanel.onEvent(eventsPanel::add);
+        httpPanel.onEvent(eventsPanel::add);
+        java.util.Set<Long> seenActivity = new java.util.HashSet<>();
+        activityPanel.onEvent((id, entry) -> {
+            if (seenActivity.add(id)) {
+                eventsPanel.add(new EventsPanel.Item(entry.firstTime(), entry.kind(), entry.thread(), entry.target()));
+            }
+        });
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Classes", panel);
         tabs.addTab("Class loads", timelinePanel);
@@ -37,6 +54,7 @@ public final class DynamicDumpDialog extends JDialog {
         tabs.addTab("Call timeline", callPanel);
         tabs.addTab("HTTP", httpPanel);
         tabs.addTab("Arguments", argPanel);
+        tabs.addTab("All events", eventsPanel);
         setContentPane(tabs);
         setMinimumSize(new Dimension(760, 460));
         setSize(1100, 680);
@@ -51,6 +69,7 @@ public final class DynamicDumpDialog extends JDialog {
                 callPanel.shutdown();
                 httpPanel.shutdown();
                 argPanel.shutdown();
+                eventsPanel.shutdown();
                 synchronized (DynamicDumpDialog.class) {
                     if (current == DynamicDumpDialog.this) {
                         current = null;

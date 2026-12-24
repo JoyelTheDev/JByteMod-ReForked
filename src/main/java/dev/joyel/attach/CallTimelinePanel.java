@@ -38,6 +38,8 @@ final class CallTimelinePanel extends JPanel {
     private final JLabel status = new JLabel("Enter classes, for example: com.example.Main;com.example.Net::send");
     private final Timer timer = new Timer(1000, event -> poll());
     private boolean busy;
+    private java.util.function.Consumer<EventsPanel.Item> events = item -> {
+    };
 
     CallTimelinePanel(RemoteJarArchive archive) {
         this.archive = archive;
@@ -74,12 +76,20 @@ final class CallTimelinePanel extends JPanel {
         timer.start();
     }
 
+    void onEvent(java.util.function.Consumer<EventsPanel.Item> consumer) {
+        events = consumer;
+    }
+
     void shutdown() {
         timer.stop();
     }
 
     private void poll() {
-        if (!busy && isShowing() && !archive.isFrozen()) run(archive::timelineDrain);
+        if (isShowing()) refresh();
+    }
+
+    void refresh() {
+        if (!busy && !archive.isFrozen()) run(archive::timelineDrain);
     }
 
     private void clear() {
@@ -111,6 +121,8 @@ final class CallTimelinePanel extends JPanel {
     }
 
     private void show(CallTimeline result) {
+        result.calls().forEach(call -> events.accept(new EventsPanel.Item(call.start() / 1_000_000,
+                "METHOD", call.thread(), call.method())));
         if (!result.calls().isEmpty()) {
             calls.addAll(result.calls());
             depths = CallTimeline.depths(calls);

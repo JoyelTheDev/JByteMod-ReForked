@@ -370,7 +370,7 @@ public final class RemoteAgentConnection implements Closeable {
         int count = readCount("log entry", 100_000);
         List<ArgLog.Entry> entries = new ArrayList<>(count);
         for (int index = 0; index < count; index++) {
-            entries.add(new ArgLog.Entry(AgentServer.readString(input), AgentServer.readString(input),
+            entries.add(new ArgLog.Entry(input.readLong(), AgentServer.readString(input), AgentServer.readString(input),
                     AgentServer.readString(input), AgentServer.readString(input)));
         }
         return new ArgLog(running, dropped, entries);

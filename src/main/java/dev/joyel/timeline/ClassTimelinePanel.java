@@ -113,6 +113,10 @@ public final class ClassTimelinePanel extends JPanel {
     private final JCheckBox suspiciousBox = new JCheckBox("Suspicious only");
     private final JCheckBox scannedBox = new JCheckBox("Hide scanned classes", true);
     private final JLabel statusLabel = new JLabel("Connecting...");
+    private final JCheckBox autoSaveBox = new JCheckBox("Auto-save runtime classes");
+    private final java.util.Set<Long> saved = new java.util.HashSet<>();
+    private java.nio.file.Path saveFolder;
+    private boolean saving;
     private final SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm:ss.SSS");
     private final Timer timer;
     private long sequence;
@@ -134,6 +138,8 @@ public final class ClassTimelinePanel extends JPanel {
         controls.add(filterField);
         controls.add(suspiciousBox);
         controls.add(scannedBox);
+        controls.add(autoSaveBox);
+        autoSaveBox.addActionListener(event -> chooseSaveFolder());
         JPanel top = new JPanel(new BorderLayout(0, 4));
         top.add(controls, BorderLayout.NORTH);
         top.add(strip, BorderLayout.SOUTH);
@@ -266,6 +272,65 @@ public final class ClassTimelinePanel extends JPanel {
             model.merge(listing.entries());
             refreshViews();
         }
+        saveGenerated();
+    }
+
+    private void chooseSaveFolder() {
+        if (!autoSaveBox.isSelected()) {
+            return;
+        }
+        javax.swing.JFileChooser chooser = new javax.swing.JFileChooser();
+        chooser.setFileSelectionMode(javax.swing.JFileChooser.DIRECTORIES_ONLY);
+        if (chooser.showSaveDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
+            autoSaveBox.setSelected(false);
+            return;
+        }
+        saveFolder = chooser.getSelectedFile().toPath();
+        saved.clear();
+        saveGenerated();
+    }
+
+    private void saveGenerated() {
+        if (closed || saving || !autoSaveBox.isSelected() || archive.isFrozen()) {
+            return;
+        }
+        Map<Long, String> wanted = new HashMap<>();
+        for (int row = 0; row < model.getRowCount() && wanted.size() < 100; row++) {
+            CapturedClassInfo info = model.get(row);
+            if (classify(info).suspicious() && !saved.contains(info.id())) {
+                wanted.put(info.id(), info.name().replaceAll("[^\\w$-]", "_") + "-" + info.id() + ".class");
+            }
+        }
+        if (wanted.isEmpty()) {
+            return;
+        }
+        saving = true;
+        saved.addAll(wanted.keySet());
+        java.nio.file.Path folder = saveFolder;
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() throws Exception {
+                java.nio.file.Files.createDirectories(folder);
+                for (Map.Entry<Long, byte[]> entry : archive.captureFetch(wanted.keySet()).entrySet()) {
+                    java.nio.file.Files.write(folder.resolve(wanted.get(entry.getKey())), entry.getValue());
+                }
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                saving = false;
+                try {
+                    get();
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException exception) {
+                    autoSaveBox.setSelected(false);
+                    saved.removeAll(wanted.keySet());
+                    statusLabel.setText("Auto-save failed: " + messageOf(exception));
+                }
+            }
+        }.execute();
     }
 
     private void applyStatus(CaptureStatus status) {

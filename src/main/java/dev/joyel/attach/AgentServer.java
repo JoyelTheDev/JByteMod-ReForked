@@ -40,7 +40,7 @@ import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class AgentServer {
-    public static final String PROTOCOL = "JByteMod-Agent/6";
+    public static final String PROTOCOL = "JByteMod-Agent/7";
     public static final String PORT_PROPERTY = "jbytemod.agent.port";
     public static final String TOKEN_PROPERTY = "jbytemod.agent.token";
     public static final String PROTOCOL_PROPERTY = "jbytemod.agent.protocol";

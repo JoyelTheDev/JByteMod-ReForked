@@ -151,6 +151,13 @@ public final class ActivityPanel extends JPanel {
         syncWithAgent();
     }
 
+    private java.util.function.BiConsumer<Long, ActivityEntry> events = (id, entry) -> {
+    };
+
+    public void onEvent(java.util.function.BiConsumer<Long, ActivityEntry> consumer) {
+        events = consumer;
+    }
+
     public void shutdown() {
         closed = true;
         timer.stop();
@@ -220,6 +227,7 @@ public final class ActivityPanel extends JPanel {
 
     private void merge(ActivityListing listing) {
         cursor = Math.max(cursor, listing.cursor());
+        listing.entries().forEach(entry -> events.accept(entry.id(), entry));
         if (!listing.entries().isEmpty()) {
             model.merge(listing.entries());
         }

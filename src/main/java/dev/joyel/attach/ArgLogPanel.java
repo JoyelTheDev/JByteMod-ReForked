@@ -31,6 +31,8 @@ final class ArgLogPanel extends JPanel {
     private final JLabel status = new JLabel("Enter classes, for example: com.example.Main;com.example.Net::send");
     private final Timer timer = new Timer(1000, event -> poll());
     private boolean busy;
+    private java.util.function.Consumer<EventsPanel.Item> events = item -> {
+    };
 
     ArgLogPanel(RemoteJarArchive archive) {
         this.archive = archive;
@@ -77,12 +79,20 @@ final class ArgLogPanel extends JPanel {
         run(() -> archive.argLog(AgentArgLog.OP_START, targets));
     }
 
+    void onEvent(java.util.function.Consumer<EventsPanel.Item> consumer) {
+        events = consumer;
+    }
+
     void shutdown() {
         timer.stop();
     }
 
     private void poll() {
-        if (!busy && isShowing() && !archive.isFrozen()) run(() -> archive.argLog(AgentArgLog.OP_DRAIN, ""));
+        if (isShowing()) refresh();
+    }
+
+    void refresh() {
+        if (!busy && !archive.isFrozen()) run(() -> archive.argLog(AgentArgLog.OP_DRAIN, ""));
     }
 
     private void clear() {
@@ -113,6 +123,8 @@ final class ArgLogPanel extends JPanel {
     }
 
     private void show(ArgLog result) {
+        result.entries().forEach(entry -> events.accept(new EventsPanel.Item(entry.time(), entry.event(),
+                entry.thread(), entry.method() + " " + entry.values())));
         if (!result.entries().isEmpty()) {
             entries.addAll(result.entries());
             if (entries.size() > MAX_ROWS) entries.subList(0, entries.size() - MAX_ROWS).clear();

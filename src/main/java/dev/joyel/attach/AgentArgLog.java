@@ -73,6 +73,7 @@ public final class AgentArgLog {
         output.writeLong(lost);
         output.writeInt(batch.size());
         for (Entry entry : batch) {
+            output.writeLong(entry.time);
             AgentServer.writeString(output, entry.thread);
             AgentServer.writeString(output, entry.method);
             AgentServer.writeString(output, entry.event);
@@ -180,7 +181,7 @@ public final class AgentArgLog {
     }
 
     private static void add(String method, String event, String values) {
-        Entry entry = new Entry(Thread.currentThread().getName(), method, event, values);
+        Entry entry = new Entry(System.currentTimeMillis(), Thread.currentThread().getName(), method, event, values);
         synchronized (PENDING) {
             if (PENDING.size() >= MAX_PENDING) {
                 PENDING.poll();
@@ -324,6 +325,6 @@ public final class AgentArgLog {
         }
     }
 
-    private record Entry(String thread, String method, String event, String values) {
+    private record Entry(long time, String thread, String method, String event, String values) {
     }
 }

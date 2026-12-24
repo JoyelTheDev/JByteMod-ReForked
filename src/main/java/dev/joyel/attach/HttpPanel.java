@@ -41,6 +41,8 @@ final class HttpPanel extends JPanel {
     private final JLabel status = new JLabel("Press Start, then use the program");
     private final Timer timer = new Timer(1000, event -> poll());
     private boolean busy;
+    private java.util.function.Consumer<EventsPanel.Item> events = item -> {
+    };
 
     HttpPanel(RemoteJarArchive archive) {
         this.archive = archive;
@@ -83,12 +85,20 @@ final class HttpPanel extends JPanel {
         timer.start();
     }
 
+    void onEvent(java.util.function.Consumer<EventsPanel.Item> consumer) {
+        events = consumer;
+    }
+
     void shutdown() {
         timer.stop();
     }
 
     private void poll() {
-        if (!busy && isShowing() && !archive.isFrozen()) run(AgentHttp.OP_DRAIN);
+        if (isShowing()) refresh();
+    }
+
+    void refresh() {
+        if (!busy && !archive.isFrozen()) run(AgentHttp.OP_DRAIN);
     }
 
     private void showDetail() {
@@ -127,6 +137,8 @@ final class HttpPanel extends JPanel {
     }
 
     private void show(HttpTrace trace) {
+        trace.requests().forEach(request -> events.accept(new EventsPanel.Item(request.time(), "HTTP",
+                request.thread(), request.method() + " " + request.maskedUrl())));
         if (!trace.requests().isEmpty()) {
             int first = requests.size();
             requests.addAll(trace.requests());
